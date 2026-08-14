@@ -7,14 +7,33 @@ import {
   Activity,
   Eye,
   EyeOff,
+  FileClock,
   Lock,
   Mail,
-  ShieldCheck,
-  CircleCheck,
+  ShieldAlert,
+  type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth-context';
+
+const FEATURES: { icon: LucideIcon; title: string; description: string }[] = [
+  {
+    icon: Activity,
+    title: 'Filas em tempo real',
+    description: 'Recepção, triagem e atendimento sempre atualizados.',
+  },
+  {
+    icon: ShieldAlert,
+    title: 'Classificação de risco',
+    description: 'Protocolo de cores aplicado a cada paciente.',
+  },
+  {
+    icon: FileClock,
+    title: 'Histórico completo',
+    description: 'Cada etapa do atendimento, preservada e rastreável.',
+  },
+];
 
 export default function LoginPage() {
   const { login, user } = useAuth();
@@ -55,45 +74,56 @@ export default function LoginPage() {
       <div className="flex items-center justify-center bg-surface px-6 py-12">
         <div className="w-full max-w-sm">
           <div className="flex flex-col items-center text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-soft">
-              <Activity className="h-8 w-8 text-primary" />
-            </div>
-            <h1 className="mt-5 font-serif text-2xl font-semibold text-foreground">
+            <Image
+              src="/brand/logo-full.png"
+              alt="Da Vinci SAÚDE"
+              width={220}
+              height={90}
+              priority
+              className="h-auto w-52"
+            />
+            <h1 className="mt-6 font-serif text-2xl font-semibold text-foreground">
               Bem-vindo de volta
             </h1>
             <p className="mt-1 text-sm text-foreground-muted">
-              Acesse o painel do{' '}
-              <span className="font-semibold text-primary">Da Vinci SAÚDE</span>
+              Entre com sua conta para acessar o painel da unidade.
             </p>
           </div>
 
           <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
             <div>
               <label className="mb-1 block text-sm font-medium text-foreground">
-                E-mail Corporativo
+                E-mail
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="voce@davincisaude.com"
+                  placeholder="voce@empresa.com"
                   className="w-full rounded-lg border border-border bg-background py-2.5 pl-10 pr-3 text-sm outline-none focus:border-primary focus:bg-surface"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-foreground">
-                Senha
-              </label>
+              <div className="mb-1 flex items-center justify-between">
+                <label className="block text-sm font-medium text-foreground">
+                  Senha
+                </label>
+                <span className="text-xs text-foreground-muted">
+                  Fale com o administrador para redefinir
+                </span>
+              </div>
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -114,16 +144,6 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-foreground-muted">
-              <input
-                type="checkbox"
-                checked={showPassword}
-                onChange={(e) => setShowPassword(e.target.checked)}
-                className="h-4 w-4 rounded border-border"
-              />
-              Mostrar Senha
-            </label>
-
             {error && <p className="text-sm text-danger">{error}</p>}
 
             <Button type="submit" disabled={submitting} className="mt-2 w-full">
@@ -139,51 +159,67 @@ export default function LoginPage() {
       </div>
 
       <div className="relative hidden overflow-hidden bg-navy md:flex md:flex-col md:justify-center md:px-12 md:py-16">
-        <Image
-          src="/images/login-hero.jpg"
-          alt=""
-          fill
-          priority
-          sizes="50vw"
-          className="object-cover"
-        />
+        <div className="absolute inset-0 overflow-hidden">
+          <Image
+            src="/images/login-hero.jpg"
+            alt=""
+            fill
+            priority
+            sizes="50vw"
+            className="animate-ken-burns object-cover"
+          />
+        </div>
         <div
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(18,22,44,0.88) 0%, rgba(18,22,44,0.82) 45%, rgba(18,22,44,0.94) 100%), radial-gradient(circle at 15% 15%, rgba(0,112,192,0.35), transparent 45%), radial-gradient(circle at 85% 75%, rgba(204,102,0,0.3), transparent 50%)',
+              'linear-gradient(180deg, rgba(16,20,42,0.9) 0%, rgba(16,20,42,0.84) 45%, rgba(16,20,42,0.96) 100%), radial-gradient(circle at 15% 15%, rgba(0,112,192,0.35), transparent 45%), radial-gradient(circle at 85% 75%, rgba(204,102,0,0.3), transparent 50%)',
           }}
         />
-        <div className="relative flex flex-col gap-6">
+        <Image
+          src="/brand/logo-icon.png"
+          alt=""
+          width={520}
+          height={520}
+          aria-hidden
+          className="pointer-events-none absolute -bottom-24 -right-24 h-[520px] w-[520px] brightness-0 invert opacity-[0.06]"
+        />
+
+        <div className="animate-fade-in-up relative flex flex-col gap-6">
           <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/80">
-            Gestão Hospitalar
+            Cuidado com precisão
           </span>
           <h2 className="font-serif text-4xl font-semibold leading-tight text-white">
-            Eficiência clínica e gestão inteligente.
+            Da recepção à alta, cada passo com precisão.
           </h2>
           <p className="max-w-md text-white/70">
-            Acompanhe o fluxo do paciente da recepção à alta, com classificação
-            de risco, filas em tempo real e indicadores derivados de dados
-            reais.
+            O Da Vinci SAÚDE acompanha o paciente em tempo real — triagem,
+            classificação de risco, atendimento, observação e internação — em um
+            só fluxo, sem retrabalho e sem papel.
           </p>
 
-          <div className="mt-4 flex gap-4">
-            <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3">
-              <CircleCheck className="h-5 w-5 text-success" />
-              <div>
-                <p className="text-xs text-white/60">Status do Sistema</p>
-                <p className="text-sm font-semibold text-white">Operacional</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3">
-              <ShieldCheck className="h-5 w-5 text-primary" />
-              <div>
-                <p className="text-xs text-white/60">Segurança</p>
-                <p className="text-sm font-semibold text-white">
-                  Criptografado
-                </p>
-              </div>
-            </div>
+          <div className="mt-4 flex flex-col gap-3">
+            {FEATURES.map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <div
+                  key={feature.title}
+                  className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 backdrop-blur-sm"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10">
+                    <Icon className="h-4 w-4 text-white" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-white">
+                      {feature.title}
+                    </p>
+                    <p className="text-xs text-white/60">
+                      {feature.description}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

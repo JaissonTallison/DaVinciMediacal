@@ -11,16 +11,14 @@ const prisma = new PrismaClient({
 });
 
 async function main() {
-  const email = 'admin@davincisaude.com';
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    console.log(`Usuário admin já existe: ${email}`);
-    return;
-  }
+  const email = 'admin@gmail.com';
+  const password = 'admin@123';
+  const passwordHash = await bcrypt.hash(password, 10);
 
-  const passwordHash = await bcrypt.hash('admin123', 10);
-  const user = await prisma.user.create({
-    data: {
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: { passwordHash, active: true },
+    create: {
       email,
       passwordHash,
       name: 'Administrador',
@@ -29,7 +27,7 @@ async function main() {
     },
   });
 
-  console.log(`Usuário admin criado: ${user.email} (senha: admin123)`);
+  console.log(`Usuário admin pronto: ${user.email} (senha: ${password})`);
 }
 
 main()
