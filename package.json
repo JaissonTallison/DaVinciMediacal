@@ -4,7 +4,15 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "concurrently -n web,api -c blue,green \"pnpm run dev:web\" \"pnpm run dev:api\"",
+    "dev:web": "dotenv -e .env -- pnpm --filter web run dev -- -p $WEB_PORT",
+    "dev:api": "dotenv -e .env -- pnpm --filter api run start:dev",
+    "db:generate": "dotenv -e .env -- pnpm --filter api exec prisma generate",
+    "db:migrate": "dotenv -e .env -- pnpm --filter api exec prisma migrate dev",
+    "db:studio": "dotenv -e .env -- pnpm --filter api exec prisma studio",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down"
   },
   "keywords": [],
   "author": "",
@@ -16,5 +24,9 @@
       "onFail": "download"
     }
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "concurrently": "^10.0.4",
+    "dotenv-cli": "^11.0.0"
+  }
 }
