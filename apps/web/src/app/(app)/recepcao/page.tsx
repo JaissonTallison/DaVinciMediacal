@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { UserPlus, PlayCircle } from 'lucide-react';
+import { Card, CardBody } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
@@ -43,9 +44,11 @@ function ReceptionRow({ encounter }: { encounter: EncounterSummary }) {
       <Td>
         <Button
           size="sm"
+          variant="observation"
           disabled={startTriage.isPending}
           onClick={() => startTriage.mutate(encounter.id)}
         >
+          <PlayCircle className="h-3.5 w-3.5" />
           Iniciar Triagem
         </Button>
       </Td>
@@ -80,7 +83,10 @@ export default function ReceptionPage() {
           Fila de Espera da Recepção
         </h1>
         <Link href="/recepcao/chegada">
-          <Button>Registrar Chegada</Button>
+          <Button>
+            <UserPlus className="h-4 w-4" />
+            Registrar Chegada
+          </Button>
         </Link>
       </div>
 

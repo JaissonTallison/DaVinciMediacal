@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { ClipboardList } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -89,6 +90,7 @@ function QueueTab() {
                 size="sm"
                 onClick={() => router.push(`/triagem/${encounter.id}`)}
               >
+                <ClipboardList className="h-3.5 w-3.5" />
                 Realizar Triagem
               </Button>
             </Td>

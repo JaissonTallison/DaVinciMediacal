@@ -74,6 +74,12 @@ export const STATUS_LABELS: Record<string, string> = {
   FINALIZADO: 'Finalizado',
 };
 
+export const OUTCOME_LABELS: Record<string, string> = {
+  ALTA: 'Alta',
+  OBSERVACAO: 'Encaminhado para observação',
+  INTERNACAO: 'Encaminhado para internação',
+};
+
 export const ROLE_LABELS: Record<string, string> = {
   ADMIN: 'Administrador(a)',
   RECEPCIONISTA: 'Recepcionista',

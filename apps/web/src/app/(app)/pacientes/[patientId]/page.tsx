@@ -9,6 +9,7 @@ import {
   formatCpf,
   formatDate,
   formatDateTime,
+  OUTCOME_LABELS,
   STATUS_LABELS,
 } from '@/lib/format';
 import { usePatientHistory } from '@/lib/queries/patients';
@@ -106,7 +107,7 @@ function EncounterCard({ encounter }: { encounter: EncounterDetail }) {
             <p className="mt-1 text-xs text-foreground-muted">
               por {encounter.consultation.professionalName}
               {encounter.consultation.outcome
-                ? ` · desfecho: ${encounter.consultation.outcome}`
+                ? ` · desfecho: ${OUTCOME_LABELS[encounter.consultation.outcome]}`
                 : ''}
             </p>
           </Section>

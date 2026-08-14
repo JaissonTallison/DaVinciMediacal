@@ -1,14 +1,15 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { Stethoscope } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
-import { RiskBadge } from '@/components/ui/badge';
+import { RiskBadge, riskAccentClass } from '@/components/ui/badge';
 import { EmptyState, ErrorMessage, Loading } from '@/components/ui/states';
 import { useElapsedTime } from '@/hooks/use-elapsed-time';
-import { calculateAge, formatDateTime } from '@/lib/format';
+import { calculateAge, formatDateTime, OUTCOME_LABELS } from '@/lib/format';
 import {
   useAttendanceQueue,
   useMyAttendanceHistory,
@@ -77,7 +78,10 @@ function QueueTab() {
       </TableHead>
       <TableBody>
         {data.map((encounter) => (
-          <Tr key={encounter.id}>
+          <Tr
+            key={encounter.id}
+            className={riskAccentClass(encounter.riskLevel)}
+          >
             <Td>
               <RiskBadge level={encounter.riskLevel} />
             </Td>
@@ -97,6 +101,7 @@ function QueueTab() {
                 size="sm"
                 onClick={() => router.push(`/atendimento/${encounter.id}`)}
               >
+                <Stethoscope className="h-3.5 w-3.5" />
                 Atender
               </Button>
             </Td>
@@ -132,7 +137,11 @@ function HistoryTab() {
             <Td>
               <RiskBadge level={encounter.riskLevel} />
             </Td>
-            <Td>{encounter.consultation?.outcome ?? '—'}</Td>
+            <Td>
+              {encounter.consultation?.outcome
+                ? OUTCOME_LABELS[encounter.consultation.outcome]
+                : '—'}
+            </Td>
             <Td>
               {encounter.consultation?.completedAt
                 ? formatDateTime(encounter.consultation.completedAt)

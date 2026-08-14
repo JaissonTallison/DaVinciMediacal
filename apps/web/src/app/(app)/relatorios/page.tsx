@@ -1,15 +1,11 @@
 'use client';
 
+import { Users2, ClipboardList, CircleCheck, Clock } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { ErrorMessage, Loading } from '@/components/ui/states';
-import { RISK_LABELS } from '@/lib/format';
+import { OUTCOME_LABELS, RISK_LABELS } from '@/lib/format';
 import { useReportsSummary } from '@/lib/queries/reports';
-
-const OUTCOME_LABELS: Record<string, string> = {
-  ALTA: 'Alta',
-  OBSERVACAO: 'Encaminhado para Observação',
-  INTERNACAO: 'Encaminhado para Internação',
-};
+import type { LucideIcon } from 'lucide-react';
 
 export default function RelatoriosPage() {
   const { data, isLoading, isError } = useReportsSummary();
@@ -36,14 +32,17 @@ export default function RelatoriosPage() {
             <IndicatorCard
               label="Pacientes na Fila (Agora)"
               value={data.currentQueueCount}
+              icon={Users2}
             />
             <IndicatorCard
               label="Atendimentos Iniciados"
               value={data.attendancesStartedToday}
+              icon={ClipboardList}
             />
             <IndicatorCard
               label="Atendimentos Finalizados"
               value={data.attendancesFinishedToday}
+              icon={CircleCheck}
             />
             <IndicatorCard
               label="Tempo Médio Triagem"
@@ -52,6 +51,7 @@ export default function RelatoriosPage() {
                   ? `${data.avgTriageMinutes} min`
                   : 'N/A'
               }
+              icon={Clock}
             />
           </div>
 
@@ -117,15 +117,22 @@ export default function RelatoriosPage() {
 function IndicatorCard({
   label,
   value,
+  icon: Icon,
 }: {
   label: string;
   value: string | number;
+  icon: LucideIcon;
 }) {
   return (
     <Card>
-      <CardBody>
-        <p className="text-sm text-foreground-muted">{label}</p>
-        <p className="mt-1 text-2xl font-bold text-foreground">{value}</p>
+      <CardBody className="flex items-start justify-between">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
+            {label}
+          </p>
+          <p className="mt-1 text-2xl font-bold text-foreground">{value}</p>
+        </div>
+        <Icon className="h-5 w-5 text-primary" />
       </CardBody>
     </Card>
   );

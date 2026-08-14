@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { History } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
@@ -76,9 +77,9 @@ export default function PacientesPage() {
                     <Td>
                       <Button
                         size="sm"
-                        variant="secondary"
                         onClick={() => router.push(`/pacientes/${patient.id}`)}
                       >
+                        <History className="h-3.5 w-3.5" />
                         Ver Histórico
                       </Button>
                     </Td>

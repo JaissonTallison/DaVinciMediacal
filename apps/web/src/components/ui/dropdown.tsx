@@ -7,10 +7,12 @@ export function Dropdown({
   trigger,
   children,
   active,
+  triggerClassName,
 }: {
   trigger: React.ReactNode;
   children: React.ReactNode;
   active?: boolean;
+  triggerClassName?: string;
 }) {
   return (
     <DropdownMenu.Root>
@@ -19,6 +21,7 @@ export function Dropdown({
           className={cn(
             'flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-foreground-muted transition-colors hover:bg-background hover:text-foreground',
             active && 'bg-primary-soft text-primary hover:bg-primary-soft',
+            triggerClassName,
           )}
         >
           {trigger}

@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { FileText, StickyNote, CircleCheck } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/field';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
-import { RiskBadge } from '@/components/ui/badge';
+import { RiskBadge, riskAccentClass } from '@/components/ui/badge';
 import { EmptyState, ErrorMessage, Loading } from '@/components/ui/states';
 import { calculateAge, formatDateTime } from '@/lib/format';
 import {
@@ -51,7 +52,10 @@ export default function InternacaoPage() {
                 const request = encounter.internmentRequest;
                 const resolved = request?.status === 'RESOLVIDO';
                 return (
-                  <Tr key={encounter.id}>
+                  <Tr
+                    key={encounter.id}
+                    className={riskAccentClass(encounter.riskLevel)}
+                  >
                     <Td>
                       <RiskBadge level={encounter.riskLevel} />
                     </Td>
@@ -67,9 +71,10 @@ export default function InternacaoPage() {
                       <div className="flex flex-wrap gap-2">
                         <Button
                           size="sm"
-                          variant="secondary"
+                          variant="navy"
                           onClick={() => setReportFor(encounter)}
                         >
+                          <FileText className="h-3.5 w-3.5" />
                           Ver Laudo
                         </Button>
                         <Button
@@ -77,13 +82,16 @@ export default function InternacaoPage() {
                           variant="secondary"
                           onClick={() => setNotesFor(encounter)}
                         >
+                          <StickyNote className="h-3.5 w-3.5" />
                           Anotar
                         </Button>
                         <Button
                           size="sm"
+                          variant="warning"
                           disabled={resolved || resolve.isPending}
                           onClick={() => resolve.mutate(encounter.id)}
                         >
+                          <CircleCheck className="h-3.5 w-3.5" />
                           {resolved
                             ? 'Pendência Resolvida'
                             : 'Resolver Pendência'}

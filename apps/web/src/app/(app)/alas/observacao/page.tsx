@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { ClipboardEdit, LogOut } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/field';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
-import { RiskBadge } from '@/components/ui/badge';
+import { RiskBadge, riskAccentClass } from '@/components/ui/badge';
 import { EmptyState, ErrorMessage, Loading } from '@/components/ui/states';
 import { calculateAge, formatDateTime } from '@/lib/format';
 import {
@@ -46,7 +47,10 @@ export default function ObservacaoPage() {
             </TableHead>
             <TableBody>
               {data.map((encounter) => (
-                <Tr key={encounter.id}>
+                <Tr
+                  key={encounter.id}
+                  className={riskAccentClass(encounter.riskLevel)}
+                >
                   <Td>
                     <RiskBadge level={encounter.riskLevel} />
                   </Td>
@@ -63,17 +67,19 @@ export default function ObservacaoPage() {
                     <div className="flex gap-2">
                       <Button
                         size="sm"
-                        variant="secondary"
+                        variant="navy"
                         onClick={() => setSelected(encounter)}
                       >
+                        <ClipboardEdit className="h-3.5 w-3.5" />
                         Anotar / Ver
                       </Button>
                       <Button
                         size="sm"
-                        variant="danger"
+                        variant="success"
                         disabled={discharge.isPending}
                         onClick={() => discharge.mutate(encounter.id)}
                       >
+                        <LogOut className="h-3.5 w-3.5" />
                         Dar Alta
                       </Button>
                     </div>

@@ -3,12 +3,22 @@ import { RISK_LABELS, STATUS_LABELS } from '@/lib/format';
 import type { EncounterStatus, RiskLevel } from '@/lib/types';
 
 const riskClasses: Record<RiskLevel, string> = {
-  VERMELHO: 'bg-danger-soft text-danger',
-  LARANJA: 'bg-warning-soft text-warning',
-  AMARELO: 'bg-warning-soft text-warning',
-  VERDE: 'bg-success-soft text-success',
-  AZUL: 'bg-primary-soft text-primary',
+  VERMELHO: 'bg-danger text-white',
+  LARANJA: 'bg-accent text-white',
+  AMARELO: 'bg-warning text-white',
+  VERDE: 'bg-success text-white',
+  AZUL: 'bg-primary text-white',
 };
+
+const riskBorderClasses: Partial<Record<RiskLevel, string>> = {
+  VERMELHO: 'border-l-4 border-l-danger',
+  LARANJA: 'border-l-4 border-l-accent',
+};
+
+export function riskAccentClass(level: RiskLevel | null | undefined): string {
+  if (!level) return 'border-l-4 border-l-transparent';
+  return riskBorderClasses[level] ?? 'border-l-4 border-l-transparent';
+}
 
 export function RiskBadge({
   level,

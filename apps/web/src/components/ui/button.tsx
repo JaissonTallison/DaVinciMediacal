@@ -1,13 +1,25 @@
 import { cn } from '@/lib/cn';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
+type Variant =
+  | 'primary'
+  | 'navy'
+  | 'success'
+  | 'warning'
+  | 'observation'
+  | 'secondary'
+  | 'danger'
+  | 'ghost';
 type Size = 'sm' | 'md';
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-hover',
+  primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm',
+  navy: 'bg-navy text-white hover:bg-navy-hover shadow-sm',
+  success: 'bg-success text-white hover:opacity-90 shadow-sm',
+  warning: 'bg-warning text-white hover:opacity-90 shadow-sm',
+  observation: 'bg-observation text-white hover:opacity-90 shadow-sm',
   secondary:
     'bg-surface text-foreground border border-border hover:bg-background',
-  danger: 'bg-danger text-white hover:opacity-90',
+  danger: 'bg-danger text-white hover:opacity-90 shadow-sm',
   ghost: 'text-foreground-muted hover:bg-background',
 };
 
