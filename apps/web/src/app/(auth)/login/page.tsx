@@ -173,7 +173,7 @@ export default function LoginPage() {
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(16,20,42,0.9) 0%, rgba(16,20,42,0.84) 45%, rgba(16,20,42,0.96) 100%), radial-gradient(circle at 15% 15%, rgba(0,112,192,0.35), transparent 45%), radial-gradient(circle at 85% 75%, rgba(204,102,0,0.3), transparent 50%)',
+              'linear-gradient(180deg, rgba(16,20,42,0.55) 0%, rgba(16,20,42,0.42) 45%, rgba(16,20,42,0.72) 100%), radial-gradient(circle at 15% 15%, rgba(0,112,192,0.3), transparent 45%), radial-gradient(circle at 85% 75%, rgba(204,102,0,0.25), transparent 50%)',
           }}
         />
         <div className="animate-fade-in-up relative flex flex-col gap-6">
