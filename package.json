@@ -12,11 +12,16 @@
     "db:migrate": "dotenv -e .env -- pnpm --filter api exec prisma migrate dev",
     "db:studio": "dotenv -e .env -- pnpm --filter api exec prisma studio",
     "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "format": "prettier --write \"apps/web/src/**/*.{ts,tsx}\" \"apps/api/src/**/*.ts\"",
+    "format:check": "prettier --check \"apps/web/src/**/*.{ts,tsx}\" \"apps/api/src/**/*.ts\""
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "engines": {
+    "node": ">=24"
+  },
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
@@ -27,6 +32,7 @@
   "type": "module",
   "devDependencies": {
     "concurrently": "^10.0.4",
-    "dotenv-cli": "^11.0.0"
+    "dotenv-cli": "^11.0.0",
+    "prettier": "^3.9.6"
   }
 }
