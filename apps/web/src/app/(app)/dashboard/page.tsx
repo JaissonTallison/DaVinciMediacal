@@ -13,6 +13,8 @@ import {
   FileText,
   HeartPulse,
   ShoppingBag,
+  TrendingUp,
+  BarChart3,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -25,7 +27,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { EmptyState, Loading } from '@/components/ui/states';
+import { EmptyState, StatSkeleton } from '@/components/ui/states';
 import { useAuth } from '@/lib/auth-context';
 import {
   useArrivals30Days,
@@ -124,11 +126,8 @@ export default function DashboardPage() {
             const Icon = item.icon;
             const content = (
               <Card
-                className={
-                  item.enabled
-                    ? 'cursor-pointer transition-shadow hover:shadow-md'
-                    : 'opacity-60'
-                }
+                interactive={item.enabled}
+                className={item.enabled ? 'cursor-pointer' : 'opacity-60'}
               >
                 <CardBody className="flex flex-col items-center gap-2 p-3 text-center lg:flex-row lg:text-left">
                   <span
@@ -162,7 +161,7 @@ export default function DashboardPage() {
 
       <div className="flex flex-1 flex-col gap-6">
         <div>
-          <h1 className="text-xl font-bold text-foreground">
+          <h1 className="font-serif text-2xl font-semibold text-foreground">
             Bem-vindo(a), {user?.name ?? '...'}
           </h1>
           <p className="text-sm text-foreground-muted">
@@ -232,10 +231,23 @@ export default function DashboardPage() {
         <Card>
           <CardHeader title="Chegadas na Unidade (Últimos 30 dias)" />
           <CardBody>
-            {loading30d && <Loading />}
+            {loading30d && (
+              <div className="flex h-64 items-end gap-2 px-2">
+                {Array.from({ length: 30 }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="flex-1 animate-pulse rounded-t bg-border/70"
+                    style={{ height: `${20 + ((i * 37) % 60)}%` }}
+                  />
+                ))}
+              </div>
+            )}
             {!loading30d &&
               (!arrivals30d || arrivals30d.every((d) => d.count === 0)) && (
-                <EmptyState title="Nenhuma chegada registrada nos últimos 30 dias" />
+                <EmptyState
+                  icon={TrendingUp}
+                  title="Nenhuma chegada registrada nos últimos 30 dias"
+                />
               )}
             {!loading30d &&
               arrivals30d &&
@@ -271,11 +283,24 @@ export default function DashboardPage() {
             title={`Total de Chegadas (${new Date().getFullYear()})`}
           />
           <CardBody>
-            {loadingMonthly && <Loading />}
+            {loadingMonthly && (
+              <div className="flex h-64 items-end gap-3 px-2">
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="flex-1 animate-pulse rounded-t bg-border/70"
+                    style={{ height: `${25 + ((i * 43) % 55)}%` }}
+                  />
+                ))}
+              </div>
+            )}
             {!loadingMonthly &&
               (!arrivalsMonthly ||
                 arrivalsMonthly.every((m) => m.count === 0)) && (
-                <EmptyState title="Nenhuma chegada registrada neste ano" />
+                <EmptyState
+                  icon={BarChart3}
+                  title="Nenhuma chegada registrada neste ano"
+                />
               )}
             {!loadingMonthly &&
               arrivalsMonthly &&
@@ -329,11 +354,19 @@ function IndicatorCard({
           <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
             {label}
           </p>
-          <p className="mt-1 text-3xl font-bold text-foreground">
-            {loading ? '—' : (value ?? 0)}
-          </p>
+          {loading ? (
+            <div className="mt-2">
+              <StatSkeleton />
+            </div>
+          ) : (
+            <p className="mt-1 font-serif text-3xl font-semibold tabular-nums text-foreground">
+              {value ?? 0}
+            </p>
+          )}
         </div>
-        <Icon className="h-5 w-5 text-primary" />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft">
+          <Icon className="h-4 w-4 text-primary" />
+        </span>
       </CardBody>
     </Card>
   );
@@ -358,7 +391,7 @@ function FlowCard({
 }) {
   return (
     <Link href={href}>
-      <Card className="cursor-pointer transition-shadow hover:shadow-md">
+      <Card interactive className="cursor-pointer">
         <CardBody>
           <div className="flex items-center justify-between">
             <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
@@ -366,9 +399,15 @@ function FlowCard({
             </p>
             <Icon className={`h-4 w-4 ${iconColor}`} />
           </div>
-          <p className="mt-1 text-2xl font-bold text-foreground">
-            {loading ? '—' : (value ?? 0)}
-          </p>
+          {loading ? (
+            <div className="mt-2">
+              <StatSkeleton />
+            </div>
+          ) : (
+            <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-foreground">
+              {value ?? 0}
+            </p>
+          )}
           <p className="text-xs text-foreground-muted">{suffix}</p>
         </CardBody>
       </Card>

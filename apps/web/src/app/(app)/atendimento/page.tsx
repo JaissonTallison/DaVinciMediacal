@@ -7,7 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
 import { RiskBadge, riskAccentClass } from '@/components/ui/badge';
-import { EmptyState, ErrorMessage, Loading } from '@/components/ui/states';
+import {
+  EmptyState,
+  ErrorMessage,
+  TableSkeleton,
+} from '@/components/ui/states';
+import { ClipboardCheck, History } from 'lucide-react';
 import { useElapsedTime } from '@/hooks/use-elapsed-time';
 import { calculateAge, formatDateTime, OUTCOME_LABELS } from '@/lib/format';
 import {
@@ -27,7 +32,7 @@ export default function AtendimentoPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold text-foreground">
+        <h1 className="font-serif text-2xl font-semibold text-foreground">
           Painel de Atendimento Médico
         </h1>
         {user && (
@@ -61,11 +66,16 @@ function QueueTab() {
   const { data, isLoading, isError } = useAttendanceQueue();
   const router = useRouter();
 
-  if (isLoading) return <Loading />;
+  if (isLoading) return <TableSkeleton columns={4} />;
   if (isError)
     return <ErrorMessage message="Não foi possível carregar a fila." />;
   if (!data || data.length === 0) {
-    return <EmptyState title="Nenhum paciente aguardando atendimento" />;
+    return (
+      <EmptyState
+        icon={ClipboardCheck}
+        title="Nenhum paciente aguardando atendimento"
+      />
+    );
   }
 
   return (
@@ -115,11 +125,13 @@ function QueueTab() {
 function HistoryTab() {
   const { data, isLoading, isError } = useMyAttendanceHistory();
 
-  if (isLoading) return <Loading />;
+  if (isLoading) return <TableSkeleton columns={4} />;
   if (isError)
     return <ErrorMessage message="Não foi possível carregar o histórico." />;
   if (!data || data.length === 0) {
-    return <EmptyState title="Nenhum atendimento realizado ainda" />;
+    return (
+      <EmptyState icon={History} title="Nenhum atendimento realizado ainda" />
+    );
   }
 
   return (

@@ -19,7 +19,7 @@ export function Dropdown({
       <DropdownMenu.Trigger asChild>
         <button
           className={cn(
-            'flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-foreground-muted transition-colors hover:bg-background hover:text-foreground',
+            'flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-foreground-muted outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40',
             active && 'bg-primary-soft text-primary hover:bg-primary-soft',
             triggerClassName,
           )}

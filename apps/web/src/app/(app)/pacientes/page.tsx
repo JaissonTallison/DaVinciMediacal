@@ -2,12 +2,16 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { History } from 'lucide-react';
+import { History, UserRoundSearch } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
-import { EmptyState, ErrorMessage, Loading } from '@/components/ui/states';
+import {
+  EmptyState,
+  ErrorMessage,
+  TableSkeleton,
+} from '@/components/ui/states';
 import { formatCpf } from '@/lib/format';
 import { usePatientSearch } from '@/lib/queries/patients';
 
@@ -19,7 +23,7 @@ export default function PacientesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold text-foreground">
+      <h1 className="font-serif text-2xl font-semibold text-foreground">
         Consultar Histórico do Paciente
       </h1>
 
@@ -37,12 +41,15 @@ export default function PacientesPage() {
       </Card>
 
       <Card>
-        {isLoading && <Loading />}
+        {isLoading && <TableSkeleton columns={4} />}
         {isError && (
           <ErrorMessage message="Não foi possível carregar os pacientes." />
         )}
         {!isLoading && !isError && (!data || data.length === 0) && (
-          <EmptyState title="Nenhum paciente encontrado" />
+          <EmptyState
+            icon={UserRoundSearch}
+            title="Nenhum paciente encontrado"
+          />
         )}
         {!isLoading && !isError && data && data.length > 0 && (
           <Table>

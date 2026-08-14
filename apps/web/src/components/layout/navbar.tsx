@@ -15,12 +15,12 @@ const navLinks = [
   { href: '/atendimento', label: 'Atendimento' },
 ];
 
-const navLinkClass =
-  'rounded-md px-3 py-2 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white';
-const navLinkActiveClass = 'bg-white/15 text-white hover:bg-white/15';
+const navItemBase =
+  'flex h-full items-center border-b-2 border-transparent px-3 text-sm font-medium text-white/65 transition-colors hover:text-white';
+const navItemActive = 'border-accent text-white';
 const dropdownTriggerClass =
-  'text-white/70 hover:bg-white/10 hover:text-white data-[state=open]:bg-white/15 data-[state=open]:text-white';
-const dropdownTriggerActiveClass = 'bg-white/15 text-white';
+  'flex h-full items-center gap-1 rounded-none border-b-2 border-transparent px-3 text-sm font-medium text-white/65 transition-colors hover:text-white data-[state=open]:text-white';
+const dropdownTriggerActiveClass = 'border-accent text-white';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -33,10 +33,10 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-black/20 bg-navy">
-      <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-1 px-4">
+      <div className="mx-auto flex h-16 max-w-[1400px] items-stretch gap-1 px-4">
         <Link
           href="/dashboard"
-          className="mr-4 flex shrink-0 items-center gap-2"
+          className="mr-4 flex shrink-0 items-center gap-2.5"
         >
           <Image
             src="/brand/logo-icon.png"
@@ -46,20 +46,17 @@ export function Navbar() {
             className="h-8 w-8"
             priority
           />
-          <span className="text-base font-bold tracking-tight text-white">
-            DA VINCI<span className="text-accent"> SAÚDE</span>
+          <span className="font-serif text-base font-semibold tracking-tight text-white">
+            Da Vinci<span className="text-accent"> SAÚDE</span>
           </span>
         </Link>
 
-        <nav className="flex flex-1 items-center gap-1 overflow-x-auto">
+        <nav className="flex flex-1 items-stretch gap-1 overflow-x-auto">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className={cn(
-                navLinkClass,
-                isActive(link.href) && navLinkActiveClass,
-              )}
+              className={cn(navItemBase, isActive(link.href) && navItemActive)}
             >
               {link.label}
             </Link>
@@ -106,13 +103,15 @@ export function Navbar() {
           </Dropdown>
         </nav>
 
-        <button
-          onClick={logout}
-          className="flex shrink-0 items-center gap-1.5 rounded-md bg-white/10 px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/20"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          Sair
-        </button>
+        <div className="flex shrink-0 items-center">
+          <button
+            onClick={logout}
+            className="flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-2 text-sm font-medium text-white/90 transition-colors hover:bg-white/20"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sair
+          </button>
+        </div>
       </div>
     </header>
   );

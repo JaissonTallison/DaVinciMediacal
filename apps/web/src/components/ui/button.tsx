@@ -12,14 +12,19 @@ type Variant =
 type Size = 'sm' | 'md';
 
 const variantClasses: Record<Variant, string> = {
-  primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm',
-  navy: 'bg-navy text-white hover:bg-navy-hover shadow-sm',
-  success: 'bg-success text-white hover:opacity-90 shadow-sm',
-  warning: 'bg-warning text-white hover:opacity-90 shadow-sm',
-  observation: 'bg-observation text-white hover:opacity-90 shadow-sm',
+  primary:
+    'bg-primary text-white hover:bg-primary-hover shadow-card hover:shadow-lifted',
+  navy: 'bg-navy text-white hover:bg-navy-hover shadow-card hover:shadow-lifted',
+  success:
+    'bg-success text-white hover:opacity-90 shadow-card hover:shadow-lifted',
+  warning:
+    'bg-warning text-white hover:opacity-90 shadow-card hover:shadow-lifted',
+  observation:
+    'bg-observation text-white hover:opacity-90 shadow-card hover:shadow-lifted',
   secondary:
-    'bg-surface text-foreground border border-border hover:bg-background',
-  danger: 'bg-danger text-white hover:opacity-90 shadow-sm',
+    'bg-surface text-foreground border border-border hover:bg-background hover:border-foreground/20',
+  danger:
+    'bg-danger text-white hover:opacity-90 shadow-card hover:shadow-lifted',
   ghost: 'text-foreground-muted hover:bg-background',
 };
 
@@ -42,7 +47,8 @@ export function Button({
     <button
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         variantClasses[variant],
         sizeClasses[size],
         className,

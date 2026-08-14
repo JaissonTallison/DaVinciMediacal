@@ -2,13 +2,17 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { UserPlus, PlayCircle } from 'lucide-react';
+import { UserPlus, PlayCircle, UserRoundSearch } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/ui/search-input';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
 import { StatusBadge } from '@/components/ui/badge';
-import { EmptyState, ErrorMessage, Loading } from '@/components/ui/states';
+import {
+  EmptyState,
+  ErrorMessage,
+  TableSkeleton,
+} from '@/components/ui/states';
 import { useElapsedTime } from '@/hooks/use-elapsed-time';
 import { formatCpf, formatDateTime } from '@/lib/format';
 import { useReceptionQueue, useStartTriage } from '@/lib/queries/reception';
@@ -79,7 +83,7 @@ export default function ReceptionPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-bold text-foreground">
+        <h1 className="font-serif text-2xl font-semibold text-foreground">
           Fila de Espera da Recepção
         </h1>
         <Link href="/recepcao/chegada">
@@ -104,12 +108,13 @@ export default function ReceptionPage() {
       </Card>
 
       <Card>
-        {isLoading && <Loading />}
+        {isLoading && <TableSkeleton columns={5} />}
         {isError && (
           <ErrorMessage message="Não foi possível carregar a fila." />
         )}
         {!isLoading && !isError && filtered.length === 0 && (
           <EmptyState
+            icon={UserRoundSearch}
             title="Nenhum paciente na fila"
             description="Registre uma chegada para começar."
           />

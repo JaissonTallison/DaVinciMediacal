@@ -58,7 +58,7 @@ export default function LoginPage() {
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-soft">
               <Activity className="h-8 w-8 text-primary" />
             </div>
-            <h1 className="mt-5 text-2xl font-bold text-foreground">
+            <h1 className="mt-5 font-serif text-2xl font-semibold text-foreground">
               Bem-vindo de volta
             </h1>
             <p className="mt-1 text-sm text-foreground-muted">
@@ -158,7 +158,7 @@ export default function LoginPage() {
           <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/80">
             Gestão Hospitalar
           </span>
-          <h2 className="text-4xl font-bold leading-tight text-white">
+          <h2 className="font-serif text-4xl font-semibold leading-tight text-white">
             Eficiência clínica e gestão inteligente.
           </h2>
           <p className="max-w-md text-white/70">

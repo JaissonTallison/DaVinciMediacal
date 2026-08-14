@@ -6,7 +6,8 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
-import { EmptyState, Loading } from '@/components/ui/states';
+import { EmptyState, TableSkeleton } from '@/components/ui/states';
+import { UserX } from 'lucide-react';
 import { ApiError } from '@/lib/api-client';
 import { formatCpf, formatDate } from '@/lib/format';
 import {
@@ -58,7 +59,9 @@ export default function ChegadaPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold text-foreground">Registrar Chegada</h1>
+      <h1 className="font-serif text-2xl font-semibold text-foreground">
+        Registrar Chegada
+      </h1>
 
       {error && (
         <div className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -77,10 +80,11 @@ export default function ChegadaPage() {
             />
           </Field>
 
-          {isLoading && <Loading />}
+          {isLoading && <TableSkeleton columns={4} rows={2} />}
 
           {!isLoading && query && (results?.length ?? 0) === 0 && (
             <EmptyState
+              icon={UserX}
               title="Nenhum paciente encontrado"
               description="Cadastre um novo paciente abaixo."
             />

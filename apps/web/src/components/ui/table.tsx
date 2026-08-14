@@ -13,7 +13,7 @@ export function Table({ children }: { children: React.ReactNode }) {
 export function TableHead({ children }: { children: React.ReactNode }) {
   return (
     <thead>
-      <tr className="border-b border-border text-xs uppercase tracking-wide text-foreground-muted">
+      <tr className="border-b border-border text-[11px] uppercase tracking-wider text-foreground-muted">
         {children}
       </tr>
     </thead>
@@ -27,7 +27,9 @@ export function Th({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <th className={cn('px-4 py-3 font-medium', className)}>{children}</th>;
+  return (
+    <th className={cn('px-4 py-3.5 font-semibold', className)}>{children}</th>
+  );
 }
 
 export function TableBody({ children }: { children: React.ReactNode }) {
@@ -42,7 +44,9 @@ export function Tr({
   className?: string;
 }) {
   return (
-    <tr className={cn('hover:bg-background/60', className)}>{children}</tr>
+    <tr className={cn('transition-colors hover:bg-background/70', className)}>
+      {children}
+    </tr>
   );
 }
 
@@ -54,6 +58,6 @@ export function Td({
   className?: string;
 }) {
   return (
-    <td className={cn('px-4 py-3 align-middle', className)}>{children}</td>
+    <td className={cn('px-4 py-3.5 align-middle', className)}>{children}</td>
   );
 }

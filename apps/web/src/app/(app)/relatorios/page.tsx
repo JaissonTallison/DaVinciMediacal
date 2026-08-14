@@ -17,7 +17,7 @@ export default function RelatoriosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold text-foreground">
+      <h1 className="font-serif text-2xl font-semibold text-foreground">
         Relatórios Gerenciais (Hoje: {today})
       </h1>
 
@@ -130,7 +130,9 @@ function IndicatorCard({
           <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
             {label}
           </p>
-          <p className="mt-1 text-2xl font-bold text-foreground">{value}</p>
+          <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-foreground">
+            {value}
+          </p>
         </div>
         <Icon className="h-5 w-5 text-primary" />
       </CardBody>

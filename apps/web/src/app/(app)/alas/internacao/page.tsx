@@ -8,7 +8,12 @@ import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/field';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
 import { RiskBadge, riskAccentClass } from '@/components/ui/badge';
-import { EmptyState, ErrorMessage, Loading } from '@/components/ui/states';
+import {
+  EmptyState,
+  ErrorMessage,
+  TableSkeleton,
+} from '@/components/ui/states';
+import { ClipboardList } from 'lucide-react';
 import { calculateAge, formatDateTime } from '@/lib/format';
 import {
   useAddInternmentNote,
@@ -25,17 +30,20 @@ export default function InternacaoPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold text-foreground">
+      <h1 className="font-serif text-2xl font-semibold text-foreground">
         Fila de Espera para Internação
       </h1>
 
       <Card>
-        {isLoading && <Loading />}
+        {isLoading && <TableSkeleton columns={6} />}
         {isError && (
           <ErrorMessage message="Não foi possível carregar a fila." />
         )}
         {!isLoading && !isError && (!data || data.length === 0) && (
-          <EmptyState title="Nenhuma solicitação de internação pendente" />
+          <EmptyState
+            icon={ClipboardList}
+            title="Nenhuma solicitação de internação pendente"
+          />
         )}
         {!isLoading && !isError && data && data.length > 0 && (
           <Table>

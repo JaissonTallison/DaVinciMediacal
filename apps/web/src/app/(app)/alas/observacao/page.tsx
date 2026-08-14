@@ -8,7 +8,12 @@ import { Modal } from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/field';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
 import { RiskBadge, riskAccentClass } from '@/components/ui/badge';
-import { EmptyState, ErrorMessage, Loading } from '@/components/ui/states';
+import {
+  EmptyState,
+  ErrorMessage,
+  TableSkeleton,
+} from '@/components/ui/states';
+import { BedDouble } from 'lucide-react';
 import { calculateAge, formatDateTime } from '@/lib/format';
 import {
   useAddObservationNote,
@@ -24,17 +29,20 @@ export default function ObservacaoPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-xl font-bold text-foreground">
+      <h1 className="font-serif text-2xl font-semibold text-foreground">
         Pacientes em Observação
       </h1>
 
       <Card>
-        {isLoading && <Loading />}
+        {isLoading && <TableSkeleton columns={5} />}
         {isError && (
           <ErrorMessage message="Não foi possível carregar a lista." />
         )}
         {!isLoading && !isError && (!data || data.length === 0) && (
-          <EmptyState title="Nenhum paciente em observação no momento" />
+          <EmptyState
+            icon={BedDouble}
+            title="Nenhum paciente em observação no momento"
+          />
         )}
         {!isLoading && !isError && data && data.length > 0 && (
           <Table>
