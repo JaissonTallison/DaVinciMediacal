@@ -7,11 +7,168 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  ADMIN
+  RECEPCIONISTA
+  ENFERMEIRO
+  MEDICO
+  GESTOR
+}
+
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
   passwordHash String
   name         String
+  role         UserRole @default(RECEPCIONISTA)
+  active       Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  triages       Triage[]
+  consultations Consultation[]
+  observationNotes ObservationNote[]
+  internmentNotes  InternmentNote[]
+}
+
+model Patient {
+  id        String   @id @default(uuid())
+  name      String
+  cpf       String   @unique
+  susNumber String?  @unique
+  birthDate DateTime
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  encounters Encounter[]
+}
+
+enum EncounterStatus {
+  RECEPCAO
+  AGUARDANDO_TRIAGEM
+  EM_TRIAGEM
+  AGUARDANDO_ATENDIMENTO
+  EM_ATENDIMENTO
+  EM_OBSERVACAO
+  AGUARDANDO_INTERNACAO
+  FINALIZADO
+}
+
+enum RiskLevel {
+  VERMELHO
+  LARANJA
+  AMARELO
+  VERDE
+  AZUL
+}
+
+enum ConsultationOutcome {
+  ALTA
+  OBSERVACAO
+  INTERNACAO
+}
+
+enum InternmentRequestStatus {
+  PENDENTE
+  RESOLVIDO
+}
+
+model Encounter {
+  id          String          @id @default(uuid())
+  patientId   String
+  patient     Patient         @relation(fields: [patientId], references: [id])
+  status      EncounterStatus @default(RECEPCAO)
+  arrivedAt   DateTime        @default(now())
+  finalizedAt DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  statusHistory     StatusHistoryEntry[]
+  triage            Triage?
+  consultation      Consultation?
+  observation       Observation?
+  internmentRequest InternmentRequest?
+
+  @@index([status])
+}
+
+model StatusHistoryEntry {
+  id          String          @id @default(uuid())
+  encounterId String
+  encounter   Encounter       @relation(fields: [encounterId], references: [id])
+  status      EncounterStatus
+  changedAt   DateTime        @default(now())
+
+  @@index([encounterId])
+}
+
+model Triage {
+  id             String     @id @default(uuid())
+  encounterId    String     @unique
+  encounter      Encounter  @relation(fields: [encounterId], references: [id])
+  professionalId String
+  professional   User       @relation(fields: [professionalId], references: [id])
+  riskLevel      RiskLevel?
+  notes          String?
+  startedAt      DateTime   @default(now())
+  completedAt    DateTime?
+}
+
+model Consultation {
+  id             String               @id @default(uuid())
+  encounterId    String               @unique
+  encounter      Encounter            @relation(fields: [encounterId], references: [id])
+  professionalId String
+  professional   User                 @relation(fields: [professionalId], references: [id])
+  startedAt      DateTime             @default(now())
+  completedAt    DateTime?
+  notes          String?
+  outcome        ConsultationOutcome?
+}
+
+model Observation {
+  id           String            @id @default(uuid())
+  encounterId  String            @unique
+  encounter    Encounter         @relation(fields: [encounterId], references: [id])
+  startedAt    DateTime          @default(now())
+  dischargedAt DateTime?
+  notes        ObservationNote[]
+}
+
+model ObservationNote {
+  id            String      @id @default(uuid())
+  observationId String
+  observation   Observation @relation(fields: [observationId], references: [id])
+  authorId      String
+  author        User        @relation(fields: [authorId], references: [id])
+  content       String
+  createdAt     DateTime    @default(now())
+
+  @@index([observationId])
+}
+
+model InternmentRequest {
+  id            String                  @id @default(uuid())
+  encounterId   String                  @unique
+  encounter     Encounter               @relation(fields: [encounterId], references: [id])
+  requestedWard String
+  reportContent String?
+  status        InternmentRequestStatus @default(PENDENTE)
+  requestedAt   DateTime                @default(now())
+  resolvedAt    DateTime?
+
+  notes InternmentNote[]
+}
+
+model InternmentNote {
+  id                  String            @id @default(uuid())
+  internmentRequestId String
+  internmentRequest   InternmentRequest @relation(fields: [internmentRequestId], references: [id])
+  authorId            String
+  author              User              @relation(fields: [authorId], references: [id])
+  content             String
+  createdAt           DateTime          @default(now())
+
+  @@index([internmentRequestId])
 }

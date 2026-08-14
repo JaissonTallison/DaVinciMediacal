@@ -6,11 +6,12 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "concurrently -n web,api -c blue,green \"pnpm run dev:web\" \"pnpm run dev:api\"",
-    "dev:web": "dotenv -e .env -- pnpm --filter web run dev -- -p $WEB_PORT",
+    "dev:web": "dotenv -e .env -- sh -c 'PORT=$WEB_PORT pnpm --filter web run dev'",
     "dev:api": "dotenv -e .env -- pnpm --filter api run start:dev",
     "db:generate": "dotenv -e .env -- pnpm --filter api exec prisma generate",
     "db:migrate": "dotenv -e .env -- pnpm --filter api exec prisma migrate dev",
     "db:studio": "dotenv -e .env -- pnpm --filter api exec prisma studio",
+    "db:seed": "pnpm --filter api run build && dotenv -e .env -- node apps/api/dist/prisma/seed.js",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "format": "prettier --write \"apps/web/src/**/*.{ts,tsx}\" \"apps/api/src/**/*.ts\"",

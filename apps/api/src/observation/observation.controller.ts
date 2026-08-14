@@ -1,0 +1,45 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import type { JwtPayload } from '../auth/types/jwt-payload.type.js';
+import { CreateNoteDto } from './dto/create-note.dto.js';
+import { ObservationService } from './observation.service.js';
+
+@Controller('observation')
+@UseGuards(JwtAuthGuard)
+export class ObservationController {
+  constructor(private readonly observationService: ObservationService) {}
+
+  @Get()
+  list() {
+    return this.observationService.list();
+  }
+
+  @Get(':encounterId')
+  detail(@Param('encounterId') encounterId: string) {
+    return this.observationService.detail(encounterId);
+  }
+
+  @Post(':encounterId/notes')
+  addNote(
+    @Param('encounterId') encounterId: string,
+    @Body() dto: CreateNoteDto,
+    @Req() req: Request,
+  ) {
+    const payload = req.user as JwtPayload;
+    return this.observationService.addNote(encounterId, payload.sub, dto);
+  }
+
+  @Post(':encounterId/discharge')
+  discharge(@Param('encounterId') encounterId: string) {
+    return this.observationService.discharge(encounterId);
+  }
+}

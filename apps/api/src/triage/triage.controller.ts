@@ -1,0 +1,49 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import type { JwtPayload } from '../auth/types/jwt-payload.type.js';
+import { CompleteTriageDto } from './dto/complete-triage.dto.js';
+import { TriageService } from './triage.service.js';
+
+@Controller('triage')
+@UseGuards(JwtAuthGuard)
+export class TriageController {
+  constructor(private readonly triageService: TriageService) {}
+
+  @Get('queue')
+  queue() {
+    return this.triageService.queue();
+  }
+
+  @Get('history')
+  history() {
+    return this.triageService.history();
+  }
+
+  @Get(':encounterId')
+  detail(@Param('encounterId') encounterId: string) {
+    return this.triageService.detail(encounterId);
+  }
+
+  @Post(':encounterId/start')
+  start(@Param('encounterId') encounterId: string, @Req() req: Request) {
+    const payload = req.user as JwtPayload;
+    return this.triageService.start(encounterId, payload.sub);
+  }
+
+  @Post(':encounterId/complete')
+  complete(
+    @Param('encounterId') encounterId: string,
+    @Body() dto: CompleteTriageDto,
+  ) {
+    return this.triageService.complete(encounterId, dto);
+  }
+}
