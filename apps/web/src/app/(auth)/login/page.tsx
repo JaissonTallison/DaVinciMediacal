@@ -176,15 +176,6 @@ export default function LoginPage() {
               'linear-gradient(180deg, rgba(16,20,42,0.9) 0%, rgba(16,20,42,0.84) 45%, rgba(16,20,42,0.96) 100%), radial-gradient(circle at 15% 15%, rgba(0,112,192,0.35), transparent 45%), radial-gradient(circle at 85% 75%, rgba(204,102,0,0.3), transparent 50%)',
           }}
         />
-        <Image
-          src="/brand/logo-icon.png"
-          alt=""
-          width={520}
-          height={520}
-          aria-hidden
-          className="pointer-events-none absolute -bottom-24 -right-24 h-[520px] w-[520px] brightness-0 invert opacity-[0.06]"
-        />
-
         <div className="animate-fade-in-up relative flex flex-col gap-6">
           <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/80">
             Cuidado com precisão
