@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   Activity,
@@ -138,11 +139,19 @@ export default function LoginPage() {
       </div>
 
       <div className="relative hidden overflow-hidden bg-navy md:flex md:flex-col md:justify-center md:px-12 md:py-16">
+        <Image
+          src="/images/login-hero.jpg"
+          alt=""
+          fill
+          priority
+          sizes="50vw"
+          className="object-cover"
+        />
         <div
-          className="absolute inset-0 opacity-60"
+          className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 20% 20%, rgba(0,112,192,0.35), transparent 45%), radial-gradient(circle at 80% 70%, rgba(204,102,0,0.25), transparent 50%)',
+              'linear-gradient(180deg, rgba(18,22,44,0.88) 0%, rgba(18,22,44,0.82) 45%, rgba(18,22,44,0.94) 100%), radial-gradient(circle at 15% 15%, rgba(0,112,192,0.35), transparent 45%), radial-gradient(circle at 85% 75%, rgba(204,102,0,0.3), transparent 50%)',
           }}
         />
         <div className="relative flex flex-col gap-6">
