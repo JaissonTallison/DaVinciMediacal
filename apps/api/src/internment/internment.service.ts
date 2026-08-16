@@ -66,18 +66,17 @@ export class InternmentService {
   }
 
   async resolve(encounterId: string) {
-    const encounter = await this.requireRequest(encounterId);
-    if (
-      !encounter.internmentRequest ||
-      encounter.internmentRequest.status === 'RESOLVIDO'
-    ) {
-      throw new BadRequestException('Pendência já resolvida');
-    }
+    await this.requireRequest(encounterId);
 
-    await this.prisma.internmentRequest.update({
-      where: { encounterId },
+    // Atomic conditional update — guards against resolving the same
+    // pendency twice from two concurrent requests.
+    const result = await this.prisma.internmentRequest.updateMany({
+      where: { encounterId, status: 'PENDENTE' },
       data: { status: 'RESOLVIDO', resolvedAt: new Date() },
     });
+    if (result.count === 0) {
+      throw new BadRequestException('Pendência já resolvida');
+    }
 
     return this.detail(encounterId);
   }

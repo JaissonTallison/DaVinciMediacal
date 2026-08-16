@@ -74,7 +74,11 @@ export class AuthService {
       name: dto.name,
     });
 
-    const tokens = await this.issueTokens({ sub: user.id, email: user.email });
+    const tokens = await this.issueTokens({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    });
     return { ...tokens, user: this.sanitize(user) };
   }
 
@@ -92,13 +96,22 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const tokens = await this.issueTokens({ sub: user.id, email: user.email });
+    const tokens = await this.issueTokens({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    });
     return { ...tokens, user: this.sanitize(user) };
   }
 
-  async refresh(userId: string, email: string) {
+  async refresh(userId: string) {
+    const user = await this.usersService.findById(userId);
+    if (!user || !user.active) {
+      throw new UnauthorizedException();
+    }
+
     const accessToken = await this.jwtService.signAsync(
-      { sub: userId, email },
+      { sub: user.id, email: user.email, role: user.role },
       this.accessTokenOptions(),
     );
     return { accessToken };

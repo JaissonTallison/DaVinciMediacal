@@ -44,14 +44,16 @@ export class AttendanceService {
     if (!encounter) {
       throw new NotFoundException('Atendimento não encontrado');
     }
-    if (encounter.status !== 'AGUARDANDO_ATENDIMENTO') {
-      throw new BadRequestException('Paciente não está aguardando atendimento');
-    }
 
-    await this.prisma.consultation.create({
-      data: { encounterId, professionalId },
+    await this.prisma.$transaction(async (tx) => {
+      await this.encounters.transitionStatus(
+        tx,
+        encounterId,
+        ['AGUARDANDO_ATENDIMENTO'],
+        'EM_ATENDIMENTO',
+      );
+      await tx.consultation.create({ data: { encounterId, professionalId } });
     });
-    await this.encounters.recordStatusChange(encounterId, 'EM_ATENDIMENTO');
 
     return { id: encounterId, status: 'EM_ATENDIMENTO' };
   }
@@ -64,42 +66,51 @@ export class AttendanceService {
     if (!encounter) {
       throw new NotFoundException('Atendimento não encontrado');
     }
-    if (encounter.status !== 'EM_ATENDIMENTO' || !encounter.consultation) {
-      throw new BadRequestException('Paciente não está em atendimento');
+    if (!encounter.consultation) {
+      throw new BadRequestException('Atendimento não foi iniciado');
     }
-
-    await this.prisma.consultation.update({
-      where: { encounterId },
-      data: {
-        notes: dto.notes,
-        outcome: dto.outcome,
-        completedAt: new Date(),
-      },
-    });
-
-    if (dto.outcome === 'ALTA') {
-      await this.encounters.recordStatusChange(encounterId, 'FINALIZADO');
-    } else if (dto.outcome === 'OBSERVACAO') {
-      await this.prisma.observation.create({ data: { encounterId } });
-      await this.encounters.recordStatusChange(encounterId, 'EM_OBSERVACAO');
-    } else {
-      if (!dto.requestedWard) {
-        throw new BadRequestException(
-          'Informe a ala solicitada para a internação',
-        );
-      }
-      await this.prisma.internmentRequest.create({
-        data: {
-          encounterId,
-          requestedWard: dto.requestedWard,
-          reportContent: dto.reportContent,
-        },
-      });
-      await this.encounters.recordStatusChange(
-        encounterId,
-        'AGUARDANDO_INTERNACAO',
+    if (dto.outcome === 'INTERNACAO' && !dto.requestedWard) {
+      throw new BadRequestException(
+        'Informe a ala solicitada para a internação',
       );
     }
+
+    await this.prisma.$transaction(async (tx) => {
+      const nextStatus =
+        dto.outcome === 'ALTA'
+          ? 'FINALIZADO'
+          : dto.outcome === 'OBSERVACAO'
+            ? 'EM_OBSERVACAO'
+            : 'AGUARDANDO_INTERNACAO';
+
+      await this.encounters.transitionStatus(
+        tx,
+        encounterId,
+        ['EM_ATENDIMENTO'],
+        nextStatus,
+      );
+
+      await tx.consultation.update({
+        where: { encounterId },
+        data: {
+          notes: dto.notes,
+          outcome: dto.outcome,
+          completedAt: new Date(),
+        },
+      });
+
+      if (dto.outcome === 'OBSERVACAO') {
+        await tx.observation.create({ data: { encounterId } });
+      } else if (dto.outcome === 'INTERNACAO') {
+        await tx.internmentRequest.create({
+          data: {
+            encounterId,
+            requestedWard: dto.requestedWard!,
+            reportContent: dto.reportContent,
+          },
+        });
+      }
+    });
 
     return { id: encounterId, outcome: dto.outcome };
   }

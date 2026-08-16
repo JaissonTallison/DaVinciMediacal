@@ -8,13 +8,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 import type { JwtPayload } from '../auth/types/jwt-payload.type.js';
 import { AttendanceService } from './attendance.service.js';
 import { CompleteAttendanceDto } from './dto/complete-attendance.dto.js';
 
 @Controller('attendance')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class AttendanceController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
@@ -35,12 +37,14 @@ export class AttendanceController {
   }
 
   @Post(':encounterId/start')
+  @Roles('MEDICO')
   start(@Param('encounterId') encounterId: string, @Req() req: Request) {
     const payload = req.user as JwtPayload;
     return this.attendanceService.start(encounterId, payload.sub);
   }
 
   @Post(':encounterId/complete')
+  @Roles('MEDICO')
   complete(
     @Param('encounterId') encounterId: string,
     @Body() dto: CompleteAttendanceDto,

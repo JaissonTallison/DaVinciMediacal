@@ -8,13 +8,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 import type { JwtPayload } from '../auth/types/jwt-payload.type.js';
 import { CreateNoteDto } from '../observation/dto/create-note.dto.js';
 import { InternmentService } from './internment.service.js';
 
 @Controller('internment')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class InternmentController {
   constructor(private readonly internmentService: InternmentService) {}
 
@@ -29,6 +31,7 @@ export class InternmentController {
   }
 
   @Post(':encounterId/notes')
+  @Roles('MEDICO', 'GESTOR')
   addNote(
     @Param('encounterId') encounterId: string,
     @Body() dto: CreateNoteDto,
@@ -39,6 +42,7 @@ export class InternmentController {
   }
 
   @Post(':encounterId/resolve')
+  @Roles('GESTOR')
   resolve(@Param('encounterId') encounterId: string) {
     return this.internmentService.resolve(encounterId);
   }

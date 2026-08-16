@@ -8,13 +8,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 import type { JwtPayload } from '../auth/types/jwt-payload.type.js';
 import { CompleteTriageDto } from './dto/complete-triage.dto.js';
 import { TriageService } from './triage.service.js';
 
 @Controller('triage')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class TriageController {
   constructor(private readonly triageService: TriageService) {}
 
@@ -34,12 +36,14 @@ export class TriageController {
   }
 
   @Post(':encounterId/start')
+  @Roles('ENFERMEIRO')
   start(@Param('encounterId') encounterId: string, @Req() req: Request) {
     const payload = req.user as JwtPayload;
     return this.triageService.start(encounterId, payload.sub);
   }
 
   @Post(':encounterId/complete')
+  @Roles('ENFERMEIRO')
   complete(
     @Param('encounterId') encounterId: string,
     @Body() dto: CompleteTriageDto,

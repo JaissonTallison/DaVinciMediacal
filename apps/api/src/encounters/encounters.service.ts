@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { EncounterStatus } from '../../generated/prisma/client.js';
+import type { EncounterStatus, Prisma } from '../../generated/prisma/client.js';
+
+export type PrismaTx = Prisma.TransactionClient;
 
 export const ENCOUNTER_DETAIL_INCLUDE = {
   patient: true,
@@ -82,19 +84,35 @@ type EncounterWithRelations = {
 export class EncountersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async recordStatusChange(encounterId: string, status: EncounterStatus) {
-    await this.prisma.$transaction([
-      this.prisma.encounter.update({
-        where: { id: encounterId },
-        data: {
-          status,
-          finalizedAt: status === 'FINALIZADO' ? new Date() : undefined,
-        },
-      }),
-      this.prisma.statusHistoryEntry.create({
-        data: { encounterId, status },
-      }),
-    ]);
+  /**
+   * Atomically moves an encounter from one of `fromStatuses` to `toStatus`.
+   * The guard is enforced by the DB via a conditional `updateMany` (not a
+   * separate read-then-write), so two concurrent requests racing the same
+   * transition can't both succeed — the loser gets a ConflictException.
+   */
+  async transitionStatus(
+    tx: PrismaTx,
+    encounterId: string,
+    fromStatuses: EncounterStatus[],
+    toStatus: EncounterStatus,
+  ): Promise<void> {
+    const result = await tx.encounter.updateMany({
+      where: { id: encounterId, status: { in: fromStatuses } },
+      data: {
+        status: toStatus,
+        finalizedAt: toStatus === 'FINALIZADO' ? new Date() : null,
+      },
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException(
+        'O paciente não está mais no estado esperado para esta ação (pode já ter sido processado).',
+      );
+    }
+
+    await tx.statusHistoryEntry.create({
+      data: { encounterId, status: toStatus },
+    });
   }
 
   private waitingSince(encounter: EncounterWithRelations): Date {

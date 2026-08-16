@@ -67,15 +67,22 @@ export class ObservationService {
 
   async discharge(encounterId: string) {
     const encounter = await this.requireObservation(encounterId);
-    if (encounter.status !== 'EM_OBSERVACAO' || !encounter.observation) {
+    if (!encounter.observation) {
       throw new BadRequestException('Paciente não está em observação');
     }
 
-    await this.prisma.observation.update({
-      where: { encounterId },
-      data: { dischargedAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      await this.encounters.transitionStatus(
+        tx,
+        encounterId,
+        ['EM_OBSERVACAO'],
+        'FINALIZADO',
+      );
+      await tx.observation.update({
+        where: { encounterId },
+        data: { dischargedAt: new Date() },
+      });
     });
-    await this.encounters.recordStatusChange(encounterId, 'FINALIZADO');
 
     return { id: encounterId, status: 'FINALIZADO' };
   }

@@ -9,6 +9,7 @@ import {
   EncountersService,
 } from '../encounters/encounters.service.js';
 import { CreatePatientDto } from './dto/create-patient.dto.js';
+import { UpdatePatientDto } from './dto/update-patient.dto.js';
 
 function normalizeSearchTerm(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -82,6 +83,30 @@ export class PatientsService {
       throw new NotFoundException('Paciente não encontrado');
     }
     return patient;
+  }
+
+  async update(id: string, dto: UpdatePatientDto) {
+    await this.findById(id);
+
+    if (dto.cpf) {
+      const existing = await this.prisma.patient.findUnique({
+        where: { cpf: dto.cpf },
+      });
+      if (existing && existing.id !== id) {
+        throw new ConflictException('Já existe um paciente com este CPF');
+      }
+    }
+
+    return this.prisma.patient.update({
+      where: { id },
+      data: {
+        name: dto.name,
+        cpf: dto.cpf,
+        susNumber: dto.susNumber,
+        birthDate: dto.birthDate ? new Date(dto.birthDate) : undefined,
+        phone: dto.phone,
+      },
+    });
   }
 
   async history(id: string) {

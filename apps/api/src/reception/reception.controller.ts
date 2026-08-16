@@ -1,10 +1,12 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { RegisterArrivalDto } from './dto/register-arrival.dto.js';
 import { ReceptionService } from './reception.service.js';
 
 @Controller('reception')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class ReceptionController {
   constructor(private readonly receptionService: ReceptionService) {}
 
@@ -14,11 +16,13 @@ export class ReceptionController {
   }
 
   @Post('arrivals')
+  @Roles('RECEPCIONISTA')
   registerArrival(@Body() dto: RegisterArrivalDto) {
     return this.receptionService.registerArrival(dto);
   }
 
   @Post(':encounterId/start-triage')
+  @Roles('RECEPCIONISTA')
   startTriage(@Param('encounterId') encounterId: string) {
     return this.receptionService.startTriage(encounterId);
   }

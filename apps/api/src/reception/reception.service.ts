@@ -34,24 +34,27 @@ export class ReceptionService {
       throw new NotFoundException('Paciente não encontrado');
     }
 
-    const existingActive = await this.prisma.encounter.findFirst({
-      where: {
-        patientId: dto.patientId,
-        status: { notIn: ['FINALIZADO'] },
-      },
-    });
-    if (existingActive) {
-      throw new BadRequestException(
-        'Paciente já possui um atendimento em andamento',
-      );
-    }
+    const encounter = await this.prisma.$transaction(async (tx) => {
+      const existingActive = await tx.encounter.findFirst({
+        where: {
+          patientId: dto.patientId,
+          status: { notIn: ['FINALIZADO'] },
+        },
+      });
+      if (existingActive) {
+        throw new BadRequestException(
+          'Paciente já possui um atendimento em andamento',
+        );
+      }
 
-    const encounter = await this.prisma.encounter.create({
-      data: { patientId: dto.patientId, status: 'RECEPCAO' },
-      include: ENCOUNTER_DETAIL_INCLUDE,
-    });
-    await this.prisma.statusHistoryEntry.create({
-      data: { encounterId: encounter.id, status: 'RECEPCAO' },
+      const created = await tx.encounter.create({
+        data: { patientId: dto.patientId, status: 'RECEPCAO' },
+        include: ENCOUNTER_DETAIL_INCLUDE,
+      });
+      await tx.statusHistoryEntry.create({
+        data: { encounterId: created.id, status: 'RECEPCAO' },
+      });
+      return created;
     });
 
     return this.encounters.serializeSummary(encounter);
@@ -64,11 +67,16 @@ export class ReceptionService {
     if (!encounter) {
       throw new NotFoundException('Atendimento não encontrado');
     }
-    if (encounter.status !== 'RECEPCAO') {
-      throw new BadRequestException('Paciente não está aguardando na recepção');
-    }
 
-    await this.encounters.recordStatusChange(encounterId, 'AGUARDANDO_TRIAGEM');
+    await this.prisma.$transaction((tx) =>
+      this.encounters.transitionStatus(
+        tx,
+        encounterId,
+        ['RECEPCAO'],
+        'AGUARDANDO_TRIAGEM',
+      ),
+    );
+
     return { id: encounterId, status: 'AGUARDANDO_TRIAGEM' };
   }
 }

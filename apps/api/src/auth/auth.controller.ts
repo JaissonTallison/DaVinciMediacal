@@ -36,7 +36,7 @@ export class AuthController {
   @UseGuards(JwtRefreshGuard)
   refresh(@Req() req: Request) {
     const payload = req.user as JwtPayload;
-    return this.authService.refresh(payload.sub, payload.email);
+    return this.authService.refresh(payload.sub);
   }
 
   @Get('me')

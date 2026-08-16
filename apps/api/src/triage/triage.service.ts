@@ -33,14 +33,16 @@ export class TriageService {
     if (!encounter) {
       throw new NotFoundException('Atendimento não encontrado');
     }
-    if (encounter.status !== 'AGUARDANDO_TRIAGEM') {
-      throw new BadRequestException('Paciente não está aguardando triagem');
-    }
 
-    await this.prisma.triage.create({
-      data: { encounterId, professionalId },
+    await this.prisma.$transaction(async (tx) => {
+      await this.encounters.transitionStatus(
+        tx,
+        encounterId,
+        ['AGUARDANDO_TRIAGEM'],
+        'EM_TRIAGEM',
+      );
+      await tx.triage.create({ data: { encounterId, professionalId } });
     });
-    await this.encounters.recordStatusChange(encounterId, 'EM_TRIAGEM');
 
     return { id: encounterId, status: 'EM_TRIAGEM' };
   }
@@ -53,22 +55,26 @@ export class TriageService {
     if (!encounter) {
       throw new NotFoundException('Atendimento não encontrado');
     }
-    if (encounter.status !== 'EM_TRIAGEM' || !encounter.triage) {
-      throw new BadRequestException('Paciente não está em triagem');
+    if (!encounter.triage) {
+      throw new BadRequestException('Triagem não foi iniciada');
     }
 
-    await this.prisma.triage.update({
-      where: { encounterId },
-      data: {
-        riskLevel: dto.riskLevel,
-        notes: dto.notes,
-        completedAt: new Date(),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await this.encounters.transitionStatus(
+        tx,
+        encounterId,
+        ['EM_TRIAGEM'],
+        'AGUARDANDO_ATENDIMENTO',
+      );
+      await tx.triage.update({
+        where: { encounterId },
+        data: {
+          riskLevel: dto.riskLevel,
+          notes: dto.notes,
+          completedAt: new Date(),
+        },
+      });
     });
-    await this.encounters.recordStatusChange(
-      encounterId,
-      'AGUARDANDO_ATENDIMENTO',
-    );
 
     return { id: encounterId, status: 'AGUARDANDO_ATENDIMENTO' };
   }
