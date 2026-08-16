@@ -1,3 +1,7 @@
+export function normalizeSearchTerm(value: string): string {
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
 export function calculateAge(birthDateIso: string): number {
   const birthDate = new Date(birthDateIso);
   const now = new Date();

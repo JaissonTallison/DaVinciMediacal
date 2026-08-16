@@ -14,7 +14,7 @@ import {
   TableSkeleton,
 } from '@/components/ui/states';
 import { useElapsedTime } from '@/hooks/use-elapsed-time';
-import { formatCpf, formatDateTime } from '@/lib/format';
+import { formatCpf, formatDateTime, normalizeSearchTerm } from '@/lib/format';
 import { useReceptionQueue, useStartTriage } from '@/lib/queries/reception';
 import type { EncounterSummary } from '@/lib/types';
 
@@ -68,12 +68,12 @@ export default function ReceptionPage() {
   const filtered = useMemo(() => {
     if (!data) return [];
     if (!applied) return data;
-    const term = applied.toLowerCase();
+    const term = normalizeSearchTerm(applied);
     const digits = applied.replace(/\D/g, '');
     return data.filter((encounter) => {
       const patient = encounter.patient;
       return (
-        patient.name.toLowerCase().includes(term) ||
+        normalizeSearchTerm(patient.name).includes(term) ||
         (digits.length > 0 && patient.cpf.includes(digits)) ||
         (digits.length > 0 && patient.susNumber?.includes(digits))
       );

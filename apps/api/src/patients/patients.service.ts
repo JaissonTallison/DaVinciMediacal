@@ -10,6 +10,10 @@ import {
 } from '../encounters/encounters.service.js';
 import { CreatePatientDto } from './dto/create-patient.dto.js';
 
+function normalizeSearchTerm(value: string): string {
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
 @Injectable()
 export class PatientsService {
   constructor(
@@ -33,22 +37,24 @@ export class PatientsService {
     }
 
     const digits = query.replace(/\D/g, '');
-    return this.prisma.patient.findMany({
-      where: {
-        OR: [
-          { name: { contains: query, mode: 'insensitive' } },
-          ...(digits.length > 0
-            ? [
-                { cpf: { contains: digits } },
-                { susNumber: { contains: digits } },
-              ]
-            : []),
-        ],
-      },
+    const normalizedQuery = normalizeSearchTerm(query);
+
+    // Filtered in application code (not in SQL) so the match is accent-
+    // insensitive — Postgres's `contains`/ILIKE does not fold accents
+    // (e.g. searching "Joao" would otherwise miss "João").
+    const candidates = await this.prisma.patient.findMany({
       orderBy: { name: 'asc' },
-      take: 20,
       include: { encounters: latestEncounter },
     });
+
+    return candidates
+      .filter(
+        (patient) =>
+          normalizeSearchTerm(patient.name).includes(normalizedQuery) ||
+          (digits.length > 0 && patient.cpf.includes(digits)) ||
+          (digits.length > 0 && !!patient.susNumber?.includes(digits)),
+      )
+      .slice(0, 20);
   }
 
   async create(dto: CreatePatientDto) {
