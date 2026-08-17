@@ -2,12 +2,15 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
-import type { EncounterDetail } from '@/lib/types';
+import type { EncounterDetail, PaginatedResult } from '@/lib/types';
 
-export function useInternmentList() {
+export function useInternmentList(page = 1, pageSize = 20) {
   return useQuery({
-    queryKey: ['internment', 'list'],
-    queryFn: () => apiFetch<EncounterDetail[]>('/internment'),
+    queryKey: ['internment', 'list', page, pageSize],
+    queryFn: () =>
+      apiFetch<PaginatedResult<EncounterDetail>>('/internment', {
+        query: { page, pageSize },
+      }),
     refetchInterval: 20000,
   });
 }

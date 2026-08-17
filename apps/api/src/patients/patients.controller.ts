@@ -21,8 +21,12 @@ export class PatientsController {
   constructor(private readonly patientsService: PatientsService) {}
 
   @Get()
-  search(@Query('q') q?: string) {
-    return this.patientsService.search(q);
+  search(
+    @Query('q') q?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
+    return this.patientsService.search(q, page, pageSize);
   }
 
   @Post()

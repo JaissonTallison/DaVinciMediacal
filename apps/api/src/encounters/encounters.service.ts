@@ -1,13 +1,24 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { EncounterStatus, Prisma } from '../../generated/prisma/client.js';
+import type {
+  ArrivalType,
+  EncounterStatus,
+  Prisma,
+} from '../../generated/prisma/client.js';
 
 export type PrismaTx = Prisma.TransactionClient;
 
 export const ENCOUNTER_DETAIL_INCLUDE = {
   patient: true,
   triage: { include: { professional: true } },
-  consultation: { include: { professional: true } },
+  consultation: {
+    include: {
+      professional: true,
+      medications: { orderBy: { createdAt: 'asc' as const } },
+      examRequests: { orderBy: { createdAt: 'asc' as const } },
+      certificate: true,
+    },
+  },
   observation: { include: { notes: { include: { author: true } } } },
   internmentRequest: { include: { notes: { include: { author: true } } } },
   statusHistory: { orderBy: { changedAt: 'asc' as const } },
@@ -18,11 +29,14 @@ type EncounterWithRelations = {
   status: EncounterStatus;
   arrivedAt: Date;
   finalizedAt: Date | null;
+  arrivalType: ArrivalType;
+  receptionNotes: string | null;
   patient: {
     id: string;
     name: string;
     cpf: string;
     susNumber: string | null;
+    medicalRecordNumber: string | null;
     birthDate: Date;
     phone: string | null;
     createdAt: Date;
@@ -34,6 +48,15 @@ type EncounterWithRelations = {
     professionalId: string;
     professional: { name: string };
     riskLevel: string | null;
+    chiefComplaint: string | null;
+    bloodPressure: string | null;
+    temperature: number | null;
+    heartRate: number | null;
+    respiratoryRate: number | null;
+    oxygenSaturation: number | null;
+    weight: number | null;
+    height: number | null;
+    allergies: string | null;
     notes: string | null;
     startedAt: Date;
     completedAt: Date | null;
@@ -46,7 +69,26 @@ type EncounterWithRelations = {
     startedAt: Date;
     completedAt: Date | null;
     notes: string | null;
+    diagnosisCid: string | null;
     outcome: string | null;
+    medications: {
+      id: string;
+      medication: string;
+      route: string;
+      dosage: string | null;
+      quantity: string | null;
+    }[];
+    examRequests: {
+      id: string;
+      examName: string;
+      notes: string | null;
+    }[];
+    certificate: {
+      id: string;
+      daysOff: number | null;
+      cid: string | null;
+      content: string | null;
+    } | null;
   } | null;
   observation?: {
     id: string;
@@ -132,6 +174,8 @@ export class EncountersService {
       arrivedAt: encounter.arrivedAt,
       waitingSince: this.waitingSince(encounter),
       finalizedAt: encounter.finalizedAt,
+      arrivalType: encounter.arrivalType,
+      receptionNotes: encounter.receptionNotes,
       patient: encounter.patient,
       riskLevel: encounter.triage?.riskLevel ?? null,
     };
@@ -148,6 +192,15 @@ export class EncountersService {
             professionalId: encounter.triage.professionalId,
             professionalName: encounter.triage.professional.name,
             riskLevel: encounter.triage.riskLevel,
+            chiefComplaint: encounter.triage.chiefComplaint,
+            bloodPressure: encounter.triage.bloodPressure,
+            temperature: encounter.triage.temperature,
+            heartRate: encounter.triage.heartRate,
+            respiratoryRate: encounter.triage.respiratoryRate,
+            oxygenSaturation: encounter.triage.oxygenSaturation,
+            weight: encounter.triage.weight,
+            height: encounter.triage.height,
+            allergies: encounter.triage.allergies,
             notes: encounter.triage.notes,
             startedAt: encounter.triage.startedAt,
             completedAt: encounter.triage.completedAt,
@@ -162,7 +215,28 @@ export class EncountersService {
             startedAt: encounter.consultation.startedAt,
             completedAt: encounter.consultation.completedAt,
             notes: encounter.consultation.notes,
+            diagnosisCid: encounter.consultation.diagnosisCid,
             outcome: encounter.consultation.outcome,
+            medications: encounter.consultation.medications.map((item) => ({
+              id: item.id,
+              medication: item.medication,
+              route: item.route,
+              dosage: item.dosage,
+              quantity: item.quantity,
+            })),
+            examRequests: encounter.consultation.examRequests.map((item) => ({
+              id: item.id,
+              examName: item.examName,
+              notes: item.notes,
+            })),
+            certificate: encounter.consultation.certificate
+              ? {
+                  id: encounter.consultation.certificate.id,
+                  daysOff: encounter.consultation.certificate.daysOff,
+                  cid: encounter.consultation.certificate.cid,
+                  content: encounter.consultation.certificate.content,
+                }
+              : null,
           }
         : null,
       observation: encounter.observation

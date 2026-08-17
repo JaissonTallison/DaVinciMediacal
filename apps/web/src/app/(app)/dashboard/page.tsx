@@ -1,20 +1,21 @@
 'use client';
 
+import { Fragment, useMemo } from 'react';
 import Link from 'next/link';
 import {
+  ArrowRight,
+  BarChart3,
+  BedDouble,
+  ChevronDown,
+  CircleCheck,
+  ClipboardCheck,
+  Clock,
+  Eye,
+  Inbox,
+  Stethoscope,
+  TrendingUp,
   UserPlus,
   Users,
-  Stethoscope,
-  UserCog,
-  Building2,
-  CalendarDays,
-  Users2,
-  Clock,
-  FileText,
-  HeartPulse,
-  ShoppingBag,
-  TrendingUp,
-  BarChart3,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -26,391 +27,506 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
-import { EmptyState, StatSkeleton } from '@/components/ui/states';
+import { PageHeader } from '@/components/ui/page-header';
+import { StatTile } from '@/components/ui/stat-tile';
+import { RiskBadge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { EmptyState, Loading } from '@/components/ui/states';
 import { useAuth } from '@/lib/auth-context';
+import { formatElapsed, OUTCOME_LABELS, STATUS_LABELS } from '@/lib/format';
 import {
   useArrivals30Days,
   useArrivalsMonthly,
   useDashboardSummary,
+  useRecentActivity,
 } from '@/lib/queries/dashboard';
+import { useReceptionQueue } from '@/lib/queries/reception';
+import { useTriageQueue } from '@/lib/queries/triage';
+import { useAttendanceQueue } from '@/lib/queries/attendance';
+import { useReportsSummary } from '@/lib/queries/reports';
+import type { EncounterStatus, EncounterSummary, RiskLevel } from '@/lib/types';
 
 const MONTH_LABELS = [
-  'Jan',
-  'Fev',
-  'Mar',
-  'Abr',
-  'Mai',
-  'Jun',
-  'Jul',
-  'Ago',
-  'Set',
-  'Out',
-  'Nov',
-  'Dez',
+  'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+  'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez',
 ];
 
-const QUICK_ACCESS: {
-  label: string;
+const HIGH_RISK: RiskLevel[] = ['VERMELHO', 'LARANJA'];
+const LONG_WAIT_MINUTES = 30;
+
+const STATUS_ICON: Record<
+  EncounterStatus,
+  { icon: LucideIcon; text: string; bg: string }
+> = {
+  RECEPCAO: { icon: Inbox, text: 'text-foreground-muted', bg: 'bg-surface-sunken' },
+  AGUARDANDO_TRIAGEM: { icon: Clock, text: 'text-warning', bg: 'bg-warning-soft' },
+  EM_TRIAGEM: { icon: ClipboardCheck, text: 'text-primary', bg: 'bg-primary-soft' },
+  AGUARDANDO_ATENDIMENTO: { icon: Clock, text: 'text-warning', bg: 'bg-warning-soft' },
+  EM_ATENDIMENTO: { icon: Stethoscope, text: 'text-primary', bg: 'bg-primary-soft' },
+  EM_OBSERVACAO: { icon: Eye, text: 'text-observation', bg: 'bg-observation-soft' },
+  AGUARDANDO_INTERNACAO: {
+    icon: BedDouble,
+    text: 'text-observation',
+    bg: 'bg-observation-soft',
+  },
+  FINALIZADO: { icon: CircleCheck, text: 'text-success', bg: 'bg-success-soft' },
+};
+
+interface Alert {
+  encounter: EncounterSummary;
+  reason: 'risco' | 'espera';
   href: string;
-  enabled: boolean;
-  icon: LucideIcon;
-  iconBg: string;
-  iconColor: string;
-}[] = [
-  {
-    label: 'Chegada',
-    href: '/recepcao/chegada',
-    enabled: true,
-    icon: UserPlus,
-    iconBg: 'bg-warning-soft',
-    iconColor: 'text-warning',
-  },
-  {
-    label: 'Pacientes',
-    href: '/pacientes',
-    enabled: true,
-    icon: Users,
-    iconBg: 'bg-primary-soft',
-    iconColor: 'text-primary',
-  },
-  {
-    label: 'Profissionais',
-    href: '#',
-    enabled: false,
-    icon: Stethoscope,
-    iconBg: 'bg-success-soft',
-    iconColor: 'text-success',
-  },
-  {
-    label: 'Usuários',
-    href: '#',
-    enabled: false,
-    icon: UserCog,
-    iconBg: 'bg-danger-soft',
-    iconColor: 'text-danger',
-  },
-  {
-    label: 'Hospitais',
-    href: '#',
-    enabled: false,
-    icon: Building2,
-    iconBg: 'bg-observation-soft',
-    iconColor: 'text-observation',
-  },
-  {
-    label: 'Grade',
-    href: '#',
-    enabled: false,
-    icon: CalendarDays,
-    iconBg: 'bg-accent-soft',
-    iconColor: 'text-accent',
-  },
-];
+}
+
+function minutesSince(iso: string): number {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+}
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const { data: summary, isLoading: loadingSummary } = useDashboardSummary();
   const { data: arrivals30d, isLoading: loading30d } = useArrivals30Days();
-  const { data: arrivalsMonthly, isLoading: loadingMonthly } =
-    useArrivalsMonthly();
+  const { data: arrivalsMonthly, isLoading: loadingMonthly } = useArrivalsMonthly();
+  const { data: activity, isLoading: loadingActivity } = useRecentActivity();
+  const { data: reportsSummary, isLoading: loadingReports } = useReportsSummary();
+
+  const { data: receptionQueue } = useReceptionQueue();
+  const { data: triageQueue } = useTriageQueue();
+  const { data: attendanceQueue } = useAttendanceQueue();
+
+  const arrivalsToday = arrivals30d?.at(-1)?.count;
+  const inFlowNow = summary
+    ? summary.flow.reception +
+      summary.flow.triage +
+      summary.flow.attendance +
+      summary.flow.observation
+    : undefined;
+
+  const alerts = useMemo<Alert[]>(() => {
+    const seen = new Set<string>();
+    const result: Alert[] = [];
+
+    const push = (
+      list: EncounterSummary[] | undefined,
+      href: string,
+      allowRisk: boolean,
+    ) => {
+      for (const e of list ?? []) {
+        if (seen.has(e.id)) continue;
+        const risky = allowRisk && e.riskLevel && HIGH_RISK.includes(e.riskLevel);
+        const longWaiting = minutesSince(e.waitingSince) >= LONG_WAIT_MINUTES;
+        if (risky || longWaiting) {
+          result.push({ encounter: e, reason: risky ? 'risco' : 'espera', href });
+          seen.add(e.id);
+        }
+      }
+    };
+
+    push(triageQueue, '/triagem', true);
+    push(attendanceQueue, '/atendimento', true);
+    push(receptionQueue, '/recepcao', false);
+
+    return result
+      .sort((a, b) => {
+        if (a.reason !== b.reason) return a.reason === 'risco' ? -1 : 1;
+        return (
+          minutesSince(b.encounter.waitingSince) -
+          minutesSince(a.encounter.waitingSince)
+        );
+      })
+      .slice(0, 5);
+  }, [receptionQueue, triageQueue, attendanceQueue]);
 
   return (
-    <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-      <aside className="lg:w-56 lg:shrink-0">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
-          Acesso Rápido
-        </h2>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-1">
-          {QUICK_ACCESS.map((item) => {
-            const Icon = item.icon;
-            const content = (
-              <Card
-                interactive={item.enabled}
-                className={item.enabled ? 'cursor-pointer' : 'opacity-60'}
-              >
-                <CardBody className="flex flex-col items-center gap-2 p-3 text-center lg:flex-row lg:text-left">
-                  <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.iconBg}`}
-                  >
-                    <Icon className={`h-5 w-5 ${item.iconColor}`} />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold text-foreground">
-                      {item.label}
-                    </span>
-                    {!item.enabled && (
-                      <span className="block text-xs text-foreground-muted">
-                        Em breve
-                      </span>
-                    )}
-                  </span>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Painel de Controle"
+        title={`Bem-vindo(a), ${user?.name ?? '...'}`}
+        description="Visão em tempo real do fluxo assistencial da unidade."
+        action={
+          <Link href="/recepcao/chegada">
+            <Button>
+              <UserPlus className="h-4 w-4" />
+              Registrar Chegada
+            </Button>
+          </Link>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile
+          label="Total de Pacientes"
+          value={summary?.totalPatients}
+          loading={loadingSummary}
+          icon={Users}
+          tone="primary"
+        />
+        <StatTile
+          label="Em Fluxo Agora"
+          value={inFlowNow}
+          loading={loadingSummary}
+          icon={Stethoscope}
+          tone="warning"
+          suffix="pacientes em atendimento ativo"
+        />
+        <StatTile
+          label="Profissionais Ativos"
+          value={summary?.activeProfessionals}
+          loading={loadingSummary}
+          icon={BedDouble}
+          tone="success"
+        />
+        <StatTile
+          label="Chegadas Hoje"
+          value={arrivalsToday}
+          loading={loading30d}
+          icon={TrendingUp}
+          tone="navy"
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="flex flex-col gap-4 lg:col-span-2">
+          <FlowPipeline summary={summary} loading={loadingSummary} />
+
+          <Card>
+            <Tabs defaultValue="30d">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5">
+                <p className="text-[15px] font-semibold text-foreground">
+                  Chegadas na Unidade
+                </p>
+                <TabsList>
+                  <TabsTrigger value="30d">30 dias</TabsTrigger>
+                  <TabsTrigger value="year">{new Date().getFullYear()}</TabsTrigger>
+                </TabsList>
+              </div>
+              <TabsContent value="30d">
+                <CardBody>
+                  <ArrivalsChart
+                    loading={loading30d}
+                    empty={!arrivals30d || arrivals30d.every((d) => d.count === 0)}
+                    data={arrivals30d?.map((d) => ({
+                      label: d.date.slice(8, 10),
+                      count: d.count,
+                    }))}
+                  />
                 </CardBody>
-              </Card>
-            );
-            return item.enabled ? (
-              <Link key={item.label} href={item.href}>
-                {content}
-              </Link>
+              </TabsContent>
+              <TabsContent value="year">
+                <CardBody>
+                  <ArrivalsChart
+                    loading={loadingMonthly}
+                    empty={
+                      !arrivalsMonthly || arrivalsMonthly.every((m) => m.count === 0)
+                    }
+                    data={arrivalsMonthly?.map((m) => ({
+                      label: MONTH_LABELS[m.month - 1],
+                      count: m.count,
+                    }))}
+                  />
+                </CardBody>
+              </TabsContent>
+            </Tabs>
+          </Card>
+
+          <Card className="flex flex-1 flex-col">
+            <CardHeader
+              title="Resumo do Dia"
+              description="Classificação de risco e desfechos de hoje"
+            />
+            {loadingReports ? (
+              <Loading />
             ) : (
-              <div key={item.label}>{content}</div>
-            );
-          })}
-        </div>
-      </aside>
-
-      <div className="flex flex-1 flex-col gap-6">
-        <div>
-          <h1 className="font-serif text-2xl font-semibold text-foreground">
-            Bem-vindo(a), {user?.name ?? '...'}
-          </h1>
-          <p className="text-sm text-foreground-muted">
-            Este é o painel de controle da unidade em tempo real.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <IndicatorCard
-            label="Total de Pacientes"
-            value={summary?.totalPatients}
-            loading={loadingSummary}
-            icon={Users2}
-          />
-          <IndicatorCard
-            label="Profissionais Ativos"
-            value={summary?.activeProfessionals}
-            loading={loadingSummary}
-            icon={Stethoscope}
-          />
-        </div>
-
-        <div>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-foreground-muted">
-            Fluxo de Atendimento
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <FlowCard
-              label="Recepção"
-              value={summary?.flow.reception}
-              loading={loadingSummary}
-              href="/recepcao"
-              suffix="pacientes aguardando"
-              icon={Clock}
-              iconColor="text-warning"
-            />
-            <FlowCard
-              label="Triagem"
-              value={summary?.flow.triage}
-              loading={loadingSummary}
-              href="/triagem"
-              suffix="pacientes aguardando"
-              icon={FileText}
-              iconColor="text-primary"
-            />
-            <FlowCard
-              label="Consultório"
-              value={summary?.flow.attendance}
-              loading={loadingSummary}
-              href="/atendimento"
-              suffix="pacientes aguardando"
-              icon={HeartPulse}
-              iconColor="text-success"
-            />
-            <FlowCard
-              label="Observação"
-              value={summary?.flow.observation}
-              loading={loadingSummary}
-              href="/alas/observacao"
-              suffix="pacientes retidos"
-              icon={ShoppingBag}
-              iconColor="text-observation"
-            />
-          </div>
-        </div>
-
-        <Card>
-          <CardHeader title="Chegadas na Unidade (Últimos 30 dias)" />
-          <CardBody>
-            {loading30d && (
-              <div className="flex h-64 items-end gap-2 px-2">
-                {Array.from({ length: 30 }).map((_, i) => (
-                  <span
-                    key={i}
-                    className="flex-1 animate-pulse rounded-t bg-border/70"
-                    style={{ height: `${20 + ((i * 37) % 60)}%` }}
-                  />
-                ))}
-              </div>
-            )}
-            {!loading30d &&
-              (!arrivals30d || arrivals30d.every((d) => d.count === 0)) && (
-                <EmptyState
-                  icon={TrendingUp}
-                  title="Nenhuma chegada registrada nos últimos 30 dias"
-                />
-              )}
-            {!loading30d &&
-              arrivals30d &&
-              arrivals30d.some((d) => d.count > 0) && (
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={arrivals30d}>
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="var(--border)"
-                      />
-                      <XAxis
-                        dataKey="date"
-                        tickFormatter={(v: string) => v.slice(8, 10)}
-                        fontSize={12}
-                      />
-                      <YAxis allowDecimals={false} fontSize={12} />
-                      <Tooltip />
-                      <Bar
-                        dataKey="count"
-                        fill="var(--color-primary)"
-                        radius={4}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
+              <CardBody className="grid flex-1 grid-cols-1 gap-6 sm:grid-cols-2">
+                <div>
+                  <p className="mb-3 text-[12.5px] font-semibold uppercase tracking-wider text-foreground-subtle">
+                    Classificação de Risco
+                  </p>
+                  {!reportsSummary ||
+                  Object.keys(reportsSummary.riskClassificationToday).length === 0 ? (
+                    <p className="text-[13.5px] text-foreground-muted">
+                      Nenhuma triagem registrada hoje.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col gap-2.5">
+                      {Object.entries(reportsSummary.riskClassificationToday).map(
+                        ([risk, count]) => (
+                          <li key={risk} className="flex items-center justify-between">
+                            <RiskBadge level={risk as RiskLevel} />
+                            <span className="text-[14px] font-semibold tabular-nums text-foreground">
+                              {count}
+                            </span>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  )}
                 </div>
-              )}
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title={`Total de Chegadas (${new Date().getFullYear()})`}
-          />
-          <CardBody>
-            {loadingMonthly && (
-              <div className="flex h-64 items-end gap-3 px-2">
-                {Array.from({ length: 12 }).map((_, i) => (
-                  <span
-                    key={i}
-                    className="flex-1 animate-pulse rounded-t bg-border/70"
-                    style={{ height: `${25 + ((i * 43) % 55)}%` }}
-                  />
-                ))}
-              </div>
-            )}
-            {!loadingMonthly &&
-              (!arrivalsMonthly ||
-                arrivalsMonthly.every((m) => m.count === 0)) && (
-                <EmptyState
-                  icon={BarChart3}
-                  title="Nenhuma chegada registrada neste ano"
-                />
-              )}
-            {!loadingMonthly &&
-              arrivalsMonthly &&
-              arrivalsMonthly.some((m) => m.count > 0) && (
-                <div className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={arrivalsMonthly.map((m) => ({
-                        label: MONTH_LABELS[m.month - 1],
-                        count: m.count,
-                      }))}
-                    >
-                      <CartesianGrid
-                        strokeDasharray="3 3"
-                        stroke="var(--border)"
-                      />
-                      <XAxis dataKey="label" fontSize={12} />
-                      <YAxis allowDecimals={false} fontSize={12} />
-                      <Tooltip />
-                      <Bar
-                        dataKey="count"
-                        fill="var(--color-navy)"
-                        radius={4}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
+                <div>
+                  <p className="mb-3 text-[12.5px] font-semibold uppercase tracking-wider text-foreground-subtle">
+                    Desfechos de Atendimento
+                  </p>
+                  {!reportsSummary ||
+                  Object.keys(reportsSummary.outcomesToday).length === 0 ? (
+                    <p className="text-[13.5px] text-foreground-muted">
+                      Nenhum atendimento finalizado hoje.
+                    </p>
+                  ) : (
+                    <ul className="flex flex-col gap-2.5">
+                      {Object.entries(reportsSummary.outcomesToday).map(
+                        ([outcome, count]) => (
+                          <li
+                            key={outcome}
+                            className="flex items-center justify-between rounded-lg bg-surface-sunken px-3 py-2"
+                          >
+                            <span className="text-[13.5px] text-foreground">
+                              {OUTCOME_LABELS[outcome] ?? outcome}
+                            </span>
+                            <span className="text-[14px] font-semibold tabular-nums text-foreground">
+                              {count}
+                            </span>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  )}
                 </div>
+              </CardBody>
+            )}
+          </Card>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardHeader title="Atenção Necessária" />
+            <CardBody className="p-0">
+              {alerts.length === 0 ? (
+                <EmptyState
+                  icon={ClipboardCheck}
+                  title="Nenhum alerta no momento"
+                  description="Risco alto ou espera acima de 30 min aparecem aqui."
+                />
+              ) : (
+                <ul className="divide-y divide-border">
+                  {alerts.map(({ encounter, reason, href }) => (
+                    <li key={encounter.id}>
+                      <Link
+                        href={href}
+                        className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-surface-sunken"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[14.5px] font-medium text-foreground">
+                            {encounter.patient.name}
+                          </p>
+                          <p className="text-[13px] text-foreground-muted">
+                            {reason === 'risco'
+                              ? 'Risco elevado aguardando'
+                              : `Aguardando há ${formatElapsed(encounter.waitingSince)}`}
+                          </p>
+                        </div>
+                        {encounter.riskLevel ? (
+                          <RiskBadge level={encounter.riskLevel} className="shrink-0" />
+                        ) : (
+                          <span className="shrink-0 text-[13px] font-semibold text-warning">
+                            {formatElapsed(encounter.waitingSince)}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               )}
-          </CardBody>
-        </Card>
+            </CardBody>
+          </Card>
+
+          <Card className="flex flex-1 flex-col">
+            <CardHeader title="Atividade Recente" />
+            <CardBody className="flex-1 p-4">
+              {loadingActivity && <Loading />}
+              {!loadingActivity && (!activity || activity.length === 0) && (
+                <EmptyState icon={Inbox} title="Nenhuma atividade registrada" />
+              )}
+              {!loadingActivity && activity && activity.length > 0 && (
+                <ul className="flex flex-col gap-2.5">
+                  {activity.map((entry) => {
+                    const status = entry.status as EncounterStatus;
+                    const { icon: StatusIcon, text, bg } =
+                      STATUS_ICON[status] ?? STATUS_ICON.RECEPCAO;
+                    return (
+                      <li
+                        key={entry.id}
+                        className="flex items-center gap-3 rounded-lg border border-border bg-surface-sunken/40 px-3.5 py-3"
+                      >
+                        <span
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${bg} ${text}`}
+                        >
+                          <StatusIcon className="h-4.5 w-4.5" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-[14px] font-medium text-foreground">
+                              {entry.patientName}
+                            </p>
+                            <span className="shrink-0 text-[12px] text-foreground-subtle">
+                              {formatElapsed(entry.changedAt)}
+                            </span>
+                          </div>
+                          <p className={`mt-0.5 truncate text-[12.5px] font-medium ${text}`}>
+                            {STATUS_LABELS[status] ?? status}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </CardBody>
+          </Card>
+        </div>
       </div>
     </div>
   );
 }
 
-function IndicatorCard({
-  label,
-  value,
+function ArrivalsChart({
   loading,
-  icon: Icon,
+  empty,
+  data,
 }: {
-  label: string;
-  value?: number;
   loading: boolean;
-  icon: LucideIcon;
+  empty: boolean;
+  data?: { label: string; count: number }[];
 }) {
+  if (loading) {
+    return (
+      <div className="flex h-56 items-end gap-2 px-2">
+        {Array.from({ length: 24 }).map((_, i) => (
+          <span
+            key={i}
+            className="flex-1 animate-pulse rounded-t bg-surface-sunken"
+            style={{ height: `${20 + ((i * 37) % 60)}%` }}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  if (empty || !data) {
+    return (
+      <EmptyState icon={BarChart3} title="Nenhuma chegada registrada no período" />
+    );
+  }
+
   return (
-    <Card>
-      <CardBody className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
-            {label}
-          </p>
-          {loading ? (
-            <div className="mt-2">
-              <StatSkeleton />
-            </div>
-          ) : (
-            <p className="mt-1 font-serif text-3xl font-semibold tabular-nums text-foreground">
-              {value ?? 0}
-            </p>
-          )}
-        </div>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft">
-          <Icon className="h-4 w-4 text-primary" />
-        </span>
-      </CardBody>
-    </Card>
+    <div className="h-56 w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data}>
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+          <XAxis
+            dataKey="label"
+            fontSize={11}
+            tickLine={false}
+            axisLine={false}
+            stroke="var(--foreground-muted)"
+          />
+          <YAxis
+            allowDecimals={false}
+            fontSize={11}
+            tickLine={false}
+            axisLine={false}
+            width={28}
+            stroke="var(--foreground-muted)"
+          />
+          <Tooltip
+            cursor={{ fill: 'var(--surface-sunken)' }}
+            contentStyle={{
+              borderRadius: 8,
+              border: '1px solid var(--border)',
+              fontSize: 12,
+              boxShadow: 'var(--shadow-popover)',
+            }}
+          />
+          <Bar dataKey="count" fill="var(--color-primary)" radius={[3, 3, 0, 0]} maxBarSize={28} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
-function FlowCard({
-  label,
-  value,
+interface DashboardSummaryLike {
+  flow: { reception: number; triage: number; attendance: number; observation: number };
+}
+
+function FlowPipeline({
+  summary,
   loading,
-  href,
-  suffix,
-  icon: Icon,
-  iconColor,
 }: {
-  label: string;
-  value?: number;
+  summary?: DashboardSummaryLike;
   loading: boolean;
-  href: string;
-  suffix: string;
-  icon: LucideIcon;
-  iconColor: string;
 }) {
+  const stages: {
+    label: string;
+    value?: number;
+    href: string;
+    icon: LucideIcon;
+    tone: string;
+  }[] = [
+    { label: 'Recepção', value: summary?.flow.reception, href: '/recepcao', icon: Inbox, tone: 'text-warning bg-warning-soft' },
+    { label: 'Triagem', value: summary?.flow.triage, href: '/triagem', icon: ClipboardCheck, tone: 'text-primary bg-primary-soft' },
+    { label: 'Atendimento', value: summary?.flow.attendance, href: '/atendimento', icon: Stethoscope, tone: 'text-success bg-success-soft' },
+    { label: 'Observação', value: summary?.flow.observation, href: '/alas/observacao', icon: BedDouble, tone: 'text-observation bg-observation-soft' },
+  ];
+
   return (
-    <Link href={href}>
-      <Card interactive className="cursor-pointer">
-        <CardBody>
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium uppercase tracking-wide text-foreground-muted">
-              {label}
-            </p>
-            <Icon className={`h-4 w-4 ${iconColor}`} />
-          </div>
-          {loading ? (
-            <div className="mt-2">
-              <StatSkeleton />
-            </div>
-          ) : (
-            <p className="mt-1 font-serif text-2xl font-semibold tabular-nums text-foreground">
-              {value ?? 0}
-            </p>
-          )}
-          <p className="text-xs text-foreground-muted">{suffix}</p>
-        </CardBody>
-      </Card>
-    </Link>
+    <Card>
+      <CardHeader
+        title="Fluxo Assistencial"
+        description="Pacientes aguardando em cada etapa, agora"
+      />
+      <CardBody className="@container">
+        <div className="grid grid-cols-1 gap-1.5 @sm:grid-cols-2 @sm:gap-2 @3xl:grid-cols-4 @3xl:gap-0">
+          {stages.map((stage, i) => (
+            <Fragment key={stage.label}>
+              <div className="flex items-stretch">
+                <Link
+                  href={stage.href}
+                  className="flex flex-1 items-center gap-2.5 rounded-lg px-2.5 py-3 transition-colors hover:bg-surface-sunken @sm:gap-3 @sm:px-3 @3xl:py-3.5"
+                >
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg @sm:h-10 @sm:w-10 @3xl:h-11 @3xl:w-11 ${stage.tone}`}
+                  >
+                    <stage.icon className="h-4 w-4 @sm:h-4.5 @sm:w-4.5 @3xl:h-5 @3xl:w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[11.5px] font-semibold uppercase tracking-wider text-foreground-subtle @sm:text-[12.5px]">
+                      {stage.label}
+                    </p>
+                    {loading ? (
+                      <div className="mt-1 h-6 w-8 animate-pulse rounded bg-surface-sunken @3xl:h-7" />
+                    ) : (
+                      <p className="text-lg font-semibold leading-tight tabular-nums text-foreground @sm:text-xl @3xl:text-2xl">
+                        {stage.value ?? 0}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+                {i < stages.length - 1 && (
+                  <div className="hidden items-center px-1 text-foreground-subtle @3xl:flex">
+                    <ArrowRight className="h-4 w-4" />
+                  </div>
+                )}
+              </div>
+              {i < stages.length - 1 && (
+                <div className="flex justify-center py-0.5 text-foreground-subtle/50 @sm:hidden">
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </div>
+              )}
+            </Fragment>
+          ))}
+        </div>
+      </CardBody>
+    </Card>
   );
 }

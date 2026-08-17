@@ -13,7 +13,7 @@ type Size = 'sm' | 'md';
 
 const variantClasses: Record<Variant, string> = {
   primary:
-    'bg-primary text-white hover:bg-primary-hover shadow-card hover:shadow-lifted',
+    'bg-brand-blue text-white hover:bg-brand-blue-dark shadow-card hover:shadow-lifted',
   navy: 'bg-navy text-white hover:bg-navy-hover shadow-card hover:shadow-lifted',
   success:
     'bg-success text-white hover:opacity-90 shadow-card hover:shadow-lifted',
@@ -22,15 +22,15 @@ const variantClasses: Record<Variant, string> = {
   observation:
     'bg-observation text-white hover:opacity-90 shadow-card hover:shadow-lifted',
   secondary:
-    'bg-surface text-foreground border border-border hover:bg-background hover:border-foreground/20',
+    'bg-surface text-foreground border border-border hover:bg-surface-sunken hover:border-border-strong',
   danger:
     'bg-danger text-white hover:opacity-90 shadow-card hover:shadow-lifted',
-  ghost: 'text-foreground-muted hover:bg-background',
+  ghost: 'text-foreground-muted hover:bg-surface-sunken hover:text-foreground',
 };
 
 const sizeClasses: Record<Size, string> = {
-  sm: 'px-3 py-1.5 text-sm',
-  md: 'px-4 py-2 text-sm',
+  sm: 'h-9 px-3.5 text-[13.5px]',
+  md: 'h-11 px-5 text-(length:--text-ui-label)',
 };
 
 export function Button({

@@ -6,6 +6,7 @@ import type {
   ConsultationOutcome,
   EncounterDetail,
   EncounterSummary,
+  PaginatedResult,
 } from '@/lib/types';
 
 export function useAttendanceQueue() {
@@ -16,17 +17,21 @@ export function useAttendanceQueue() {
   });
 }
 
-export function useMyAttendanceHistory() {
+export function useMyAttendanceHistory(page = 1, pageSize = 20) {
   return useQuery({
-    queryKey: ['attendance', 'my-history'],
-    queryFn: () => apiFetch<EncounterDetail[]>('/attendance/my-history'),
+    queryKey: ['attendance', 'my-history', page, pageSize],
+    queryFn: () =>
+      apiFetch<PaginatedResult<EncounterDetail>>('/attendance/my-history', {
+        query: { page, pageSize },
+      }),
   });
 }
 
-export function useAttendanceDetail(encounterId: string) {
+export function useAttendanceDetail(encounterId: string | null) {
   return useQuery({
     queryKey: ['attendance', encounterId],
     queryFn: () => apiFetch<EncounterDetail>(`/attendance/${encounterId}`),
+    enabled: !!encounterId,
   });
 }
 
@@ -41,9 +46,31 @@ export function useStartAttendance() {
   });
 }
 
+export interface PrescriptionItemInput {
+  medication: string;
+  route: string;
+  dosage?: string;
+  quantity?: string;
+}
+
+export interface ExamRequestInput {
+  examName: string;
+  notes?: string;
+}
+
+export interface CertificateInput {
+  daysOff?: number;
+  cid?: string;
+  content?: string;
+}
+
 export interface CompleteAttendanceInput {
   outcome: ConsultationOutcome;
-  notes?: string;
+  notes: string;
+  diagnosisCid?: string;
+  medications?: PrescriptionItemInput[];
+  examRequests?: ExamRequestInput[];
+  certificate?: CertificateInput;
   requestedWard?: string;
   reportContent?: string;
 }

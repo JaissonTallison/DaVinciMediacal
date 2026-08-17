@@ -24,10 +24,10 @@ export class DashboardService {
       }),
       this.prisma.encounter.count({ where: { status: 'RECEPCAO' } }),
       this.prisma.encounter.count({
-        where: { status: 'AGUARDANDO_TRIAGEM' },
+        where: { status: { in: ['AGUARDANDO_TRIAGEM', 'EM_TRIAGEM'] } },
       }),
       this.prisma.encounter.count({
-        where: { status: 'AGUARDANDO_ATENDIMENTO' },
+        where: { status: { in: ['AGUARDANDO_ATENDIMENTO', 'EM_ATENDIMENTO'] } },
       }),
       this.prisma.encounter.count({ where: { status: 'EM_OBSERVACAO' } }),
     ]);
@@ -88,5 +88,25 @@ export class DashboardService {
     }
 
     return counts.map((count, index) => ({ month: index + 1, count }));
+  }
+
+  async recentActivity(take = 5) {
+    const entries = await this.prisma.statusHistoryEntry.findMany({
+      orderBy: { changedAt: 'desc' },
+      take,
+      include: {
+        encounter: {
+          select: { patient: { select: { name: true } } },
+        },
+      },
+    });
+
+    return entries.map((entry) => ({
+      id: entry.id,
+      encounterId: entry.encounterId,
+      patientName: entry.encounter.patient.name,
+      status: entry.status,
+      changedAt: entry.changedAt,
+    }));
   }
 }

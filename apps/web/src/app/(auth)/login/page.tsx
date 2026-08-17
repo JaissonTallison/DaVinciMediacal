@@ -76,27 +76,27 @@ export default function LoginPage() {
           <div className="flex flex-col items-center text-center">
             <Image
               src="/brand/logo-full.png"
-              alt="Da Vinci SAÚDE"
+              alt="da Vinci Medical"
               width={220}
               height={90}
               priority
               className="h-auto w-52"
             />
-            <h1 className="mt-6 font-serif text-2xl font-semibold text-foreground">
+            <h1 className="mt-6 text-[26px] font-semibold tracking-tight text-foreground">
               Bem-vindo de volta
             </h1>
-            <p className="mt-1 text-sm text-foreground-muted">
+            <p className="mt-1.5 text-[14.5px] text-foreground-muted">
               Entre com sua conta para acessar o painel da unidade.
             </p>
           </div>
 
-          <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
+          <form className="mt-8 flex flex-col gap-5" onSubmit={handleSubmit}>
             <div>
-              <label className="mb-1 block text-sm font-medium text-foreground">
+              <label className="mb-1.5 block text-[14.5px] font-medium text-foreground">
                 E-mail
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-foreground-muted" />
                 <input
                   type="email"
                   required
@@ -104,22 +104,22 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="voce@empresa.com"
-                  className="w-full rounded-lg border border-border bg-background py-2.5 pl-10 pr-3 text-sm outline-none focus:border-primary focus:bg-surface"
+                  className="min-h-12 w-full rounded-lg border border-border bg-background py-3 pl-10 pr-3 text-[15px] outline-none focus:border-primary focus:bg-surface"
                 />
               </div>
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between">
-                <label className="block text-sm font-medium text-foreground">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
+                <label className="block text-[14.5px] font-medium text-foreground">
                   Senha
                 </label>
-                <span className="text-xs text-foreground-muted">
+                <span className="text-[13px] text-foreground-muted">
                   Fale com o administrador para redefinir
                 </span>
               </div>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-foreground-muted" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
@@ -127,32 +127,32 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-lg border border-border bg-background py-2.5 pl-10 pr-10 text-sm outline-none focus:border-primary focus:bg-surface"
+                  className="min-h-12 w-full rounded-lg border border-border bg-background py-3 pl-10 pr-11 text-[15px] outline-none focus:border-primary focus:bg-surface"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground"
+                  className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-sunken hover:text-foreground"
                   aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                 >
                   {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
+                    <EyeOff className="h-4.5 w-4.5" />
                   ) : (
-                    <Eye className="h-4 w-4" />
+                    <Eye className="h-4.5 w-4.5" />
                   )}
                 </button>
               </div>
             </div>
 
-            {error && <p className="text-sm text-danger">{error}</p>}
+            {error && <p className="text-[14.5px] text-danger">{error}</p>}
 
-            <Button type="submit" disabled={submitting} className="mt-2 w-full">
+            <Button type="submit" disabled={submitting} className="mt-1 w-full">
               {submitting ? 'Entrando...' : 'Acessar Sistema'}
             </Button>
           </form>
 
-          <p className="mt-8 text-center text-xs text-foreground-muted">
-            © {new Date().getFullYear()} Da Vinci SAÚDE. Todos os direitos
+          <p className="mt-8 text-center text-[13px] text-foreground-muted">
+            © {new Date().getFullYear()} da Vinci Medical. Todos os direitos
             reservados.
           </p>
         </div>
@@ -173,18 +173,18 @@ export default function LoginPage() {
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(16,20,42,0.55) 0%, rgba(16,20,42,0.42) 45%, rgba(16,20,42,0.72) 100%), radial-gradient(circle at 15% 15%, rgba(0,112,192,0.3), transparent 45%), radial-gradient(circle at 85% 75%, rgba(204,102,0,0.25), transparent 50%)',
+              'linear-gradient(180deg, rgba(11,18,32,0.6) 0%, rgba(11,18,32,0.45) 45%, rgba(11,18,32,0.78) 100%), radial-gradient(circle at 15% 15%, rgba(10,95,180,0.3), transparent 45%), radial-gradient(circle at 85% 75%, rgba(194,84,10,0.25), transparent 50%)',
           }}
         />
         <div className="animate-fade-in-up relative flex flex-col gap-6">
-          <span className="w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white/80">
+          <span className="w-fit rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-semibold uppercase tracking-wide text-white/80">
             Cuidado com precisão
           </span>
-          <h2 className="font-serif text-4xl font-semibold leading-tight text-white">
+          <h2 className="text-4xl font-semibold leading-tight tracking-tight text-white">
             Da recepção à alta, cada passo com precisão.
           </h2>
-          <p className="max-w-md text-white/70">
-            O Da Vinci SAÚDE acompanha o paciente em tempo real — triagem,
+          <p className="max-w-md text-[15px] leading-relaxed text-white/70">
+            O da Vinci Medical acompanha o paciente em tempo real — triagem,
             classificação de risco, atendimento, observação e internação — em um
             só fluxo, sem retrabalho e sem papel.
           </p>
@@ -195,16 +195,16 @@ export default function LoginPage() {
               return (
                 <div
                   key={feature.title}
-                  className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 backdrop-blur-sm"
+                  className="flex items-center gap-3.5 rounded-xl bg-white/10 px-4 py-3.5 backdrop-blur-sm"
                 >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10">
-                    <Icon className="h-4 w-4 text-white" />
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10">
+                    <Icon className="h-5 w-5 text-white" />
                   </span>
                   <div>
-                    <p className="text-sm font-semibold text-white">
+                    <p className="text-[14.5px] font-semibold text-white">
                       {feature.title}
                     </p>
-                    <p className="text-xs text-white/60">
+                    <p className="text-[13px] text-white/60">
                       {feature.description}
                     </p>
                   </div>

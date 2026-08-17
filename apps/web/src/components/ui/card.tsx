@@ -12,9 +12,9 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-xl border border-border bg-surface shadow-card transition-all duration-200',
+        'rounded-xl border border-border bg-surface shadow-card transition-all duration-150',
         interactive &&
-          'hover:-translate-y-0.5 hover:shadow-lifted hover:border-border',
+          'hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lifted',
         className,
       )}
     >
@@ -33,13 +33,15 @@ export function CardHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
       <div>
-        <h2 className="font-serif text-base font-semibold text-foreground">
+        <h2 className="text-(length:--text-ui-label) font-semibold tracking-tight text-foreground">
           {title}
         </h2>
         {description && (
-          <p className="mt-0.5 text-sm text-foreground-muted">{description}</p>
+          <p className="mt-0.5 text-[13px] text-foreground-muted">
+            {description}
+          </p>
         )}
       </div>
       {action}

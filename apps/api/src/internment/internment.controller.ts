@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -21,8 +22,8 @@ export class InternmentController {
   constructor(private readonly internmentService: InternmentService) {}
 
   @Get()
-  list() {
-    return this.internmentService.list();
+  list(@Query('page') page?: string, @Query('pageSize') pageSize?: string) {
+    return this.internmentService.list(page, pageSize);
   }
 
   @Get(':encounterId')

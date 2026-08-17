@@ -1,11 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { History, UserRoundSearch } from 'lucide-react';
 import { Card, CardBody } from '@/components/ui/card';
+import { Chip, riskTones } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { SearchInput } from '@/components/ui/search-input';
+import { Pagination } from '@/components/ui/pagination';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
 import {
   EmptyState,
@@ -16,16 +19,26 @@ import { formatCpf } from '@/lib/format';
 import { usePatientSearch } from '@/lib/queries/patients';
 
 export default function PacientesPage() {
-  const [search, setSearch] = useState('');
-  const [applied, setApplied] = useState('');
-  const { data, isLoading, isError } = usePatientSearch(applied);
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get('q') ?? '';
+  const [search, setSearch] = useState(initialQuery);
+  const [applied, setApplied] = useState(initialQuery);
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError } = usePatientSearch(applied, page);
   const router = useRouter();
+
+  const runSearch = (value: string) => {
+    setApplied(value);
+    setPage(1);
+  };
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-serif text-2xl font-semibold text-foreground">
-        Consultar Histórico do Paciente
-      </h1>
+      <PageHeader
+        eyebrow="Gestão"
+        title="Histórico de Pacientes"
+        description="Consulte o histórico assistencial completo de qualquer paciente."
+      />
 
       <Card>
         <CardBody>
@@ -34,8 +47,8 @@ export default function PacientesPage() {
             placeholder="Digite o nome ou CPF para filtrar a lista..."
             value={search}
             onChange={setSearch}
-            onSearch={() => setApplied(search)}
-            onClear={() => setApplied('')}
+            onSearch={() => runSearch(search)}
+            onClear={() => runSearch('')}
           />
         </CardBody>
       </Card>
@@ -45,13 +58,13 @@ export default function PacientesPage() {
         {isError && (
           <ErrorMessage message="Não foi possível carregar os pacientes." />
         )}
-        {!isLoading && !isError && (!data || data.length === 0) && (
+        {!isLoading && !isError && (!data || data.items.length === 0) && (
           <EmptyState
             icon={UserRoundSearch}
             title="Nenhum paciente encontrado"
           />
         )}
-        {!isLoading && !isError && data && data.length > 0 && (
+        {!isLoading && !isError && data && data.items.length > 0 && (
           <Table>
             <TableHead>
               <Th>Nome Completo</Th>
@@ -60,7 +73,7 @@ export default function PacientesPage() {
               <Th>Ação</Th>
             </TableHead>
             <TableBody>
-              {data.map((patient) => {
+              {data.items.map((patient) => {
                 const latestStatus = patient.encounters?.[0]?.status;
                 const isActiveEncounter =
                   latestStatus && latestStatus !== 'FINALIZADO';
@@ -71,15 +84,9 @@ export default function PacientesPage() {
                     </Td>
                     <Td>{formatCpf(patient.cpf)}</Td>
                     <Td>
-                      <span
-                        className={
-                          isActiveEncounter
-                            ? 'inline-flex items-center rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary'
-                            : 'inline-flex items-center rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-medium text-success'
-                        }
-                      >
+                      <Chip tone={isActiveEncounter ? riskTones.AZUL : riskTones.VERDE}>
                         {isActiveEncounter ? 'Em atendimento' : 'Ativo'}
-                      </span>
+                      </Chip>
                     </Td>
                     <Td>
                       <Button
@@ -95,6 +102,15 @@ export default function PacientesPage() {
               })}
             </TableBody>
           </Table>
+        )}
+        {data && data.items.length > 0 && (
+          <Pagination
+            page={data.page}
+            pageSize={data.pageSize}
+            total={data.total}
+            totalPages={data.totalPages}
+            onPageChange={setPage}
+          />
         )}
       </Card>
     </div>

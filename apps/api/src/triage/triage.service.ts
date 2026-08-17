@@ -8,6 +8,7 @@ import {
   ENCOUNTER_DETAIL_INCLUDE,
   EncountersService,
 } from '../encounters/encounters.service.js';
+import { buildPaginatedResult, parsePagination } from '../common/pagination.js';
 import { CompleteTriageDto } from './dto/complete-triage.dto.js';
 
 @Injectable()
@@ -19,7 +20,7 @@ export class TriageService {
 
   async queue() {
     const encounters = await this.prisma.encounter.findMany({
-      where: { status: 'AGUARDANDO_TRIAGEM' },
+      where: { status: { in: ['AGUARDANDO_TRIAGEM', 'EM_TRIAGEM'] } },
       include: ENCOUNTER_DETAIL_INCLUDE,
       orderBy: { arrivedAt: 'asc' },
     });
@@ -59,6 +60,17 @@ export class TriageService {
       throw new BadRequestException('Triagem não foi iniciada');
     }
 
+    if (dto.professionalId) {
+      const professional = await this.prisma.user.findUnique({
+        where: { id: dto.professionalId },
+      });
+      if (!professional) {
+        throw new BadRequestException(
+          'Profissional responsável não encontrado',
+        );
+      }
+    }
+
     await this.prisma.$transaction(async (tx) => {
       await this.encounters.transitionStatus(
         tx,
@@ -69,7 +81,17 @@ export class TriageService {
       await tx.triage.update({
         where: { encounterId },
         data: {
+          professionalId: dto.professionalId,
           riskLevel: dto.riskLevel,
+          chiefComplaint: dto.chiefComplaint,
+          bloodPressure: dto.bloodPressure,
+          temperature: dto.temperature,
+          heartRate: dto.heartRate,
+          respiratoryRate: dto.respiratoryRate,
+          oxygenSaturation: dto.oxygenSaturation,
+          weight: dto.weight,
+          height: dto.height,
+          allergies: dto.allergies,
           notes: dto.notes,
           completedAt: new Date(),
         },
@@ -79,14 +101,24 @@ export class TriageService {
     return { id: encounterId, status: 'AGUARDANDO_ATENDIMENTO' };
   }
 
-  async history() {
-    const encounters = await this.prisma.encounter.findMany({
-      where: { triage: { completedAt: { not: null } } },
-      include: ENCOUNTER_DETAIL_INCLUDE,
-      orderBy: { arrivedAt: 'desc' },
-      take: 100,
-    });
-    return encounters.map((e) => this.encounters.serializeDetail(e));
+  async history(page?: string, pageSize?: string) {
+    const pagination = parsePagination(page, pageSize);
+    const where = { triage: { completedAt: { not: null } } };
+    const [encounters, total] = await Promise.all([
+      this.prisma.encounter.findMany({
+        where,
+        include: ENCOUNTER_DETAIL_INCLUDE,
+        orderBy: { arrivedAt: 'desc' },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      this.prisma.encounter.count({ where }),
+    ]);
+    return buildPaginatedResult(
+      encounters.map((e) => this.encounters.serializeDetail(e)),
+      total,
+      pagination,
+    );
   }
 
   async detail(encounterId: string) {

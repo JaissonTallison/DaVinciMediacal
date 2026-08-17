@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -26,8 +27,8 @@ export class TriageController {
   }
 
   @Get('history')
-  history() {
-    return this.triageService.history();
+  history(@Query('page') page?: string, @Query('pageSize') pageSize?: string) {
+    return this.triageService.history(page, pageSize);
   }
 
   @Get(':encounterId')

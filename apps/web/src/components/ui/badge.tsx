@@ -1,48 +1,20 @@
 import { cn } from '@/lib/cn';
-import { RISK_LABELS, STATUS_LABELS } from '@/lib/format';
-import type { EncounterStatus, RiskLevel } from '@/lib/types';
+import { ARRIVAL_URGENCY_LABELS, RISK_LABELS, STATUS_LABELS } from '@/lib/format';
+import type { ArrivalType, EncounterStatus, RiskLevel } from '@/lib/types';
 
-interface ChipTone {
-  bg: string;
-  border: string;
+export interface ChipTone {
   text: string;
-  dot: string;
 }
 
-const riskTones: Record<RiskLevel, ChipTone> = {
-  VERMELHO: {
-    bg: 'bg-danger-soft',
-    border: 'border-danger/25',
-    text: 'text-danger',
-    dot: 'bg-danger',
-  },
-  LARANJA: {
-    bg: 'bg-accent-soft',
-    border: 'border-accent/25',
-    text: 'text-accent',
-    dot: 'bg-accent',
-  },
-  AMARELO: {
-    bg: 'bg-warning-soft',
-    border: 'border-warning/25',
-    text: 'text-warning',
-    dot: 'bg-warning',
-  },
-  VERDE: {
-    bg: 'bg-success-soft',
-    border: 'border-success/25',
-    text: 'text-success',
-    dot: 'bg-success',
-  },
-  AZUL: {
-    bg: 'bg-primary-soft',
-    border: 'border-primary/25',
-    text: 'text-primary',
-    dot: 'bg-primary',
-  },
+export const riskTones: Record<RiskLevel, ChipTone> = {
+  VERMELHO: { text: 'text-danger' },
+  LARANJA: { text: 'text-accent' },
+  AMARELO: { text: 'text-warning' },
+  VERDE: { text: 'text-success' },
+  AZUL: { text: 'text-primary' },
 };
 
-function Chip({
+export function Chip({
   tone,
   className,
   children,
@@ -52,24 +24,90 @@ function Chip({
   children: React.ReactNode;
 }) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
-        tone.bg,
-        tone.border,
-        tone.text,
-        className,
-      )}
-    >
-      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', tone.dot)} />
+    <span className={cn('text-[13.5px] font-semibold tracking-tight', tone.text, className)}>
       {children}
     </span>
   );
 }
 
-const riskBorderClasses: Partial<Record<RiskLevel, string>> = {
+const RISK_PILL_CLASSES: Record<RiskLevel, string> = {
+  VERMELHO: 'bg-danger',
+  LARANJA: 'bg-accent',
+  AMARELO: 'bg-warning',
+  VERDE: 'bg-success',
+  AZUL: 'bg-primary',
+};
+
+/** Solid colored pill for risk level — used on ward queues (Observação,
+ * Internação) where risk needs to stand out at a glance, unlike the plain
+ * text `RiskBadge` used everywhere else. */
+export function RiskPill({
+  level,
+  className,
+}: {
+  level: RiskLevel | null | undefined;
+  className?: string;
+}) {
+  if (!level) {
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center rounded-full bg-surface-sunken px-3 py-1 text-[13px] font-semibold text-foreground-muted',
+          className,
+        )}
+      >
+        Não classificado
+      </span>
+    );
+  }
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold text-white',
+        RISK_PILL_CLASSES[level],
+        className,
+      )}
+    >
+      {RISK_LABELS[level]}
+    </span>
+  );
+}
+
+const ARRIVAL_URGENCY_CLASSES: Record<ArrivalType, string> = {
+  RETORNO_AGENDADO: 'bg-success',
+  ESPONTANEA: 'bg-warning',
+  ENCAMINHAMENTO: 'bg-warning',
+  AMBULANCIA_EMERGENCIA: 'bg-danger',
+};
+
+/** Solid colored pill for arrival urgency — derived from `arrivalType`,
+ * used in the pre-triage confirmation modal. */
+export function ArrivalUrgencyPill({
+  arrivalType,
+  className,
+}: {
+  arrivalType: ArrivalType;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold text-white',
+        ARRIVAL_URGENCY_CLASSES[arrivalType],
+        className,
+      )}
+    >
+      {ARRIVAL_URGENCY_LABELS[arrivalType]}
+    </span>
+  );
+}
+
+const riskBorderClasses: Record<RiskLevel, string> = {
   VERMELHO: 'border-l-4 border-l-danger',
   LARANJA: 'border-l-4 border-l-accent',
+  AMARELO: 'border-l-4 border-l-warning',
+  VERDE: 'border-l-4 border-l-success',
+  AZUL: 'border-l-4 border-l-primary',
 };
 
 export function riskAccentClass(level: RiskLevel | null | undefined): string {
@@ -86,13 +124,7 @@ export function RiskBadge({
 }) {
   if (!level) {
     return (
-      <span
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground-muted',
-          className,
-        )}
-      >
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-foreground-muted/40" />
+      <span className={cn('text-[13.5px] font-semibold tracking-tight text-foreground-muted', className)}>
         Não classificado
       </span>
     );
@@ -106,30 +138,29 @@ export function RiskBadge({
 }
 
 const statusTones: Partial<Record<EncounterStatus, ChipTone>> = {
-  RECEPCAO: {
-    bg: 'bg-background',
-    border: 'border-border',
-    text: 'text-foreground-muted',
-    dot: 'bg-foreground-muted/50',
-  },
+  RECEPCAO: { text: 'text-foreground-muted' },
   AGUARDANDO_TRIAGEM: riskTones.AMARELO,
   EM_TRIAGEM: riskTones.AZUL,
   AGUARDANDO_ATENDIMENTO: riskTones.AMARELO,
   EM_ATENDIMENTO: riskTones.AZUL,
-  EM_OBSERVACAO: {
-    bg: 'bg-observation-soft',
-    border: 'border-observation/25',
-    text: 'text-observation',
-    dot: 'bg-observation',
-  },
-  AGUARDANDO_INTERNACAO: {
-    bg: 'bg-observation-soft',
-    border: 'border-observation/25',
-    text: 'text-observation',
-    dot: 'bg-observation',
-  },
+  EM_OBSERVACAO: { text: 'text-observation' },
+  AGUARDANDO_INTERNACAO: { text: 'text-observation' },
   FINALIZADO: riskTones.VERDE,
 };
+
+export function ActiveBadge({
+  active,
+  className,
+}: {
+  active: boolean;
+  className?: string;
+}) {
+  return (
+    <Chip tone={active ? riskTones.VERDE : riskTones.VERMELHO} className={className}>
+      {active ? 'Ativo' : 'Inativo'}
+    </Chip>
+  );
+}
 
 export function StatusBadge({
   status,

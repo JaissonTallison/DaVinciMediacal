@@ -1,13 +1,8 @@
-import {
-  ConflictException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService, JwtSignOptions } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service.js';
 import { LoginDto } from './dto/login.dto.js';
-import { RegisterDto } from './dto/register.dto.js';
 import { JwtPayload } from './types/jwt-payload.type.js';
 
 interface UserRecord {
@@ -61,31 +56,10 @@ export class AuthService {
     };
   }
 
-  async register(dto: RegisterDto) {
-    const existing = await this.usersService.findByEmail(dto.email);
-    if (existing) {
-      throw new ConflictException('Email already in use');
-    }
-
-    const passwordHash = await bcrypt.hash(dto.password, 10);
-    const user = await this.usersService.create({
-      email: dto.email,
-      passwordHash,
-      name: dto.name,
-    });
-
-    const tokens = await this.issueTokens({
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-    });
-    return { ...tokens, user: this.sanitize(user) };
-  }
-
   async login(dto: LoginDto) {
     const user = await this.usersService.findByEmail(dto.email);
     if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('E-mail ou senha inválidos.');
     }
 
     const passwordMatches = await bcrypt.compare(
@@ -93,7 +67,13 @@ export class AuthService {
       user.passwordHash,
     );
     if (!passwordMatches) {
-      throw new UnauthorizedException('Invalid credentials');
+      throw new UnauthorizedException('E-mail ou senha inválidos.');
+    }
+
+    if (!user.active) {
+      throw new UnauthorizedException(
+        'Esta conta está inativa. Fale com o administrador.',
+      );
     }
 
     const tokens = await this.issueTokens({

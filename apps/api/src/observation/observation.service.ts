@@ -8,6 +8,7 @@ import {
   ENCOUNTER_DETAIL_INCLUDE,
   EncountersService,
 } from '../encounters/encounters.service.js';
+import { buildPaginatedResult, parsePagination } from '../common/pagination.js';
 import { CreateNoteDto } from './dto/create-note.dto.js';
 
 @Injectable()
@@ -17,13 +18,24 @@ export class ObservationService {
     private readonly encounters: EncountersService,
   ) {}
 
-  async list() {
-    const encounters = await this.prisma.encounter.findMany({
-      where: { status: 'EM_OBSERVACAO' },
-      include: ENCOUNTER_DETAIL_INCLUDE,
-      orderBy: { arrivedAt: 'asc' },
-    });
-    return encounters.map((e) => this.encounters.serializeDetail(e));
+  async list(page?: string, pageSize?: string) {
+    const pagination = parsePagination(page, pageSize);
+    const where = { status: 'EM_OBSERVACAO' as const };
+    const [encounters, total] = await Promise.all([
+      this.prisma.encounter.findMany({
+        where,
+        include: ENCOUNTER_DETAIL_INCLUDE,
+        orderBy: { arrivedAt: 'asc' },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      this.prisma.encounter.count({ where }),
+    ]);
+    return buildPaginatedResult(
+      encounters.map((e) => this.encounters.serializeDetail(e)),
+      total,
+      pagination,
+    );
   }
 
   async detail(encounterId: string) {

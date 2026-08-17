@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -21,8 +22,8 @@ export class ObservationController {
   constructor(private readonly observationService: ObservationService) {}
 
   @Get()
-  list() {
-    return this.observationService.list();
+  list(@Query('page') page?: string, @Query('pageSize') pageSize?: string) {
+    return this.observationService.list(page, pageSize);
   }
 
   @Get(':encounterId')

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
-import type { EncounterSummary } from '@/lib/types';
+import type { ArrivalType, EncounterSummary } from '@/lib/types';
 
 export function useReceptionQueue() {
   return useQuery({
@@ -12,13 +12,19 @@ export function useReceptionQueue() {
   });
 }
 
+export interface RegisterArrivalInput {
+  patientId: string;
+  arrivalType?: ArrivalType;
+  receptionNotes?: string;
+}
+
 export function useRegisterArrival() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (patientId: string) =>
+    mutationFn: (input: RegisterArrivalInput) =>
       apiFetch<EncounterSummary>('/reception/arrivals', {
         method: 'POST',
-        body: { patientId },
+        body: input,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['reception'] });

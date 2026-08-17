@@ -48,7 +48,12 @@ export class ReceptionService {
       }
 
       const created = await tx.encounter.create({
-        data: { patientId: dto.patientId, status: 'RECEPCAO' },
+        data: {
+          patientId: dto.patientId,
+          status: 'RECEPCAO',
+          arrivalType: dto.arrivalType ?? 'ESPONTANEA',
+          receptionNotes: dto.receptionNotes,
+        },
         include: ENCOUNTER_DETAIL_INCLUDE,
       });
       await tx.statusHistoryEntry.create({

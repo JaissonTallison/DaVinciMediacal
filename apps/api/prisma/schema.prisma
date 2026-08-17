@@ -16,14 +16,17 @@ enum UserRole {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String
-  name         String
-  role         UserRole @default(RECEPCIONISTA)
-  active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id             String        @id @default(uuid())
+  email          String        @unique
+  passwordHash   String
+  name           String
+  role           UserRole      @default(RECEPCIONISTA)
+  level          Int           @default(1)
+  active         Boolean       @default(true)
+  professionalId String?       @unique
+  professional   Professional? @relation(fields: [professionalId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   triages       Triage[]
   consultations Consultation[]
@@ -31,13 +34,124 @@ model User {
   internmentNotes  InternmentNote[]
 }
 
-model Patient {
-  id        String   @id @default(uuid())
+model Professional {
+  id        String    @id @default(uuid())
   name      String
-  cpf       String   @unique
-  susNumber String?  @unique
-  birthDate DateTime
-  phone     String?
+  cpf       String?   @unique
+  rg        String?
+  birthDate DateTime?
+
+  hospitalId String?
+  hospital   Hospital? @relation(fields: [hospitalId], references: [id])
+  cargo      String
+
+  council       String?
+  councilNumber String?
+  specialty     String?
+
+  phone String?
+  email String?
+
+  cep          String?
+  street       String?
+  number       String?
+  complement   String?
+  neighborhood String?
+  city         String?
+  state        String?
+
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user           User?
+  scheduleBlocks ScheduleBlock[]
+}
+
+model Hospital {
+  id            String  @id @default(uuid())
+  name          String
+  corporateName String?
+  cnpj          String? @unique
+  cnes          String? @unique
+  phone         String?
+  email         String?
+
+  cep          String?
+  street       String?
+  number       String?
+  complement   String?
+  neighborhood String?
+  city         String?
+  state        String?
+
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  professionals Professional[]
+}
+
+enum DayOfWeek {
+  SEGUNDA
+  TERCA
+  QUARTA
+  QUINTA
+  SEXTA
+  SABADO
+  DOMINGO
+}
+
+model ScheduleBlock {
+  id             String       @id @default(uuid())
+  professionalId String
+  professional   Professional @relation(fields: [professionalId], references: [id])
+  dayOfWeek      DayOfWeek
+  startTime      String
+  endTime        String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([professionalId])
+}
+
+enum PatientSex {
+  MASCULINO
+  FEMININO
+  OUTRO
+}
+
+enum PatientRace {
+  BRANCA
+  PRETA
+  PARDA
+  AMARELA
+  INDIGENA
+  NAO_INFORMADA
+}
+
+model Patient {
+  id                  String       @id @default(uuid())
+  name                String
+  motherName          String?
+  cpf                 String       @unique
+  rg                  String?
+  susNumber           String?      @unique
+  medicalRecordNumber String?
+  birthDate           DateTime
+  sex        PatientSex?
+  race       PatientRace?
+  phone      String?
+  email      String?
+
+  cep          String?
+  street       String?
+  number       String?
+  complement   String?
+  neighborhood String?
+  city         String?
+  state        String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -74,15 +188,24 @@ enum InternmentRequestStatus {
   RESOLVIDO
 }
 
+enum ArrivalType {
+  ESPONTANEA
+  RETORNO_AGENDADO
+  ENCAMINHAMENTO
+  AMBULANCIA_EMERGENCIA
+}
+
 model Encounter {
-  id          String          @id @default(uuid())
-  patientId   String
-  patient     Patient         @relation(fields: [patientId], references: [id])
-  status      EncounterStatus @default(RECEPCAO)
-  arrivedAt   DateTime        @default(now())
-  finalizedAt DateTime?
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  id             String          @id @default(uuid())
+  patientId      String
+  patient        Patient         @relation(fields: [patientId], references: [id])
+  status         EncounterStatus @default(RECEPCAO)
+  arrivedAt      DateTime        @default(now())
+  finalizedAt    DateTime?
+  arrivalType    ArrivalType     @default(ESPONTANEA)
+  receptionNotes String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   statusHistory     StatusHistoryEntry[]
   triage            Triage?
@@ -104,15 +227,24 @@ model StatusHistoryEntry {
 }
 
 model Triage {
-  id             String     @id @default(uuid())
-  encounterId    String     @unique
-  encounter      Encounter  @relation(fields: [encounterId], references: [id])
-  professionalId String
-  professional   User       @relation(fields: [professionalId], references: [id])
-  riskLevel      RiskLevel?
-  notes          String?
-  startedAt      DateTime   @default(now())
-  completedAt    DateTime?
+  id               String     @id @default(uuid())
+  encounterId      String     @unique
+  encounter        Encounter  @relation(fields: [encounterId], references: [id])
+  professionalId   String
+  professional     User       @relation(fields: [professionalId], references: [id])
+  riskLevel        RiskLevel?
+  chiefComplaint   String?
+  bloodPressure    String?
+  temperature      Float?
+  heartRate        Int?
+  respiratoryRate  Int?
+  oxygenSaturation Int?
+  weight           Float?
+  height           Float?
+  allergies        String?
+  notes            String?
+  startedAt        DateTime   @default(now())
+  completedAt      DateTime?
 }
 
 model Consultation {
@@ -124,7 +256,46 @@ model Consultation {
   startedAt      DateTime             @default(now())
   completedAt    DateTime?
   notes          String?
+  diagnosisCid   String?
   outcome        ConsultationOutcome?
+
+  medications  PrescriptionItem[]
+  examRequests ExamRequest[]
+  certificate  MedicalCertificate?
+}
+
+model PrescriptionItem {
+  id             String       @id @default(uuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id])
+  medication     String
+  route          String
+  dosage         String?
+  quantity       String?
+  createdAt      DateTime     @default(now())
+
+  @@index([consultationId])
+}
+
+model ExamRequest {
+  id             String       @id @default(uuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id])
+  examName       String
+  notes          String?
+  createdAt      DateTime     @default(now())
+
+  @@index([consultationId])
+}
+
+model MedicalCertificate {
+  id             String       @id @default(uuid())
+  consultationId String       @unique
+  consultation   Consultation @relation(fields: [consultationId], references: [id])
+  daysOff        Int?
+  cid            String?
+  content        String?
+  createdAt      DateTime     @default(now())
 }
 
 model Observation {

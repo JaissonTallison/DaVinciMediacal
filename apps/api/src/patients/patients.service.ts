@@ -8,6 +8,7 @@ import {
   ENCOUNTER_DETAIL_INCLUDE,
   EncountersService,
 } from '../encounters/encounters.service.js';
+import { buildPaginatedResult, parsePagination } from '../common/pagination.js';
 import { CreatePatientDto } from './dto/create-patient.dto.js';
 import { UpdatePatientDto } from './dto/update-patient.dto.js';
 
@@ -22,7 +23,8 @@ export class PatientsService {
     private readonly encounters: EncountersService,
   ) {}
 
-  async search(query?: string) {
+  async search(query?: string, page?: string, pageSize?: string) {
+    const pagination = parsePagination(page, pageSize);
     const latestEncounter = {
       orderBy: { arrivedAt: 'desc' as const },
       take: 1,
@@ -30,11 +32,16 @@ export class PatientsService {
     };
 
     if (!query || query.trim().length === 0) {
-      return this.prisma.patient.findMany({
-        orderBy: { createdAt: 'desc' },
-        take: 20,
-        include: { encounters: latestEncounter },
-      });
+      const [items, total] = await Promise.all([
+        this.prisma.patient.findMany({
+          orderBy: { createdAt: 'desc' },
+          skip: pagination.skip,
+          take: pagination.take,
+          include: { encounters: latestEncounter },
+        }),
+        this.prisma.patient.count(),
+      ]);
+      return buildPaginatedResult(items, total, pagination);
     }
 
     const digits = query.replace(/\D/g, '');
@@ -48,14 +55,18 @@ export class PatientsService {
       include: { encounters: latestEncounter },
     });
 
-    return candidates
-      .filter(
-        (patient) =>
-          normalizeSearchTerm(patient.name).includes(normalizedQuery) ||
-          (digits.length > 0 && patient.cpf.includes(digits)) ||
-          (digits.length > 0 && !!patient.susNumber?.includes(digits)),
-      )
-      .slice(0, 20);
+    const matches = candidates.filter(
+      (patient) =>
+        normalizeSearchTerm(patient.name).includes(normalizedQuery) ||
+        (digits.length > 0 && patient.cpf.includes(digits)) ||
+        (digits.length > 0 && !!patient.susNumber?.includes(digits)),
+    );
+
+    const items = matches.slice(
+      pagination.skip,
+      pagination.skip + pagination.take,
+    );
+    return buildPaginatedResult(items, matches.length, pagination);
   }
 
   async create(dto: CreatePatientDto) {
@@ -69,10 +80,23 @@ export class PatientsService {
     return this.prisma.patient.create({
       data: {
         name: dto.name,
+        motherName: dto.motherName,
         cpf: dto.cpf,
+        rg: dto.rg,
         susNumber: dto.susNumber,
+        medicalRecordNumber: dto.medicalRecordNumber,
         birthDate: new Date(dto.birthDate),
+        sex: dto.sex,
+        race: dto.race,
         phone: dto.phone,
+        email: dto.email,
+        cep: dto.cep,
+        street: dto.street,
+        number: dto.number,
+        complement: dto.complement,
+        neighborhood: dto.neighborhood,
+        city: dto.city,
+        state: dto.state,
       },
     });
   }
@@ -101,10 +125,23 @@ export class PatientsService {
       where: { id },
       data: {
         name: dto.name,
+        motherName: dto.motherName,
         cpf: dto.cpf,
+        rg: dto.rg,
         susNumber: dto.susNumber,
+        medicalRecordNumber: dto.medicalRecordNumber,
         birthDate: dto.birthDate ? new Date(dto.birthDate) : undefined,
+        sex: dto.sex,
+        race: dto.race,
         phone: dto.phone,
+        email: dto.email,
+        cep: dto.cep,
+        street: dto.street,
+        number: dto.number,
+        complement: dto.complement,
+        neighborhood: dto.neighborhood,
+        city: dto.city,
+        state: dto.state,
       },
     });
   }

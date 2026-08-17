@@ -8,6 +8,7 @@ import {
   ENCOUNTER_DETAIL_INCLUDE,
   EncountersService,
 } from '../encounters/encounters.service.js';
+import { buildPaginatedResult, parsePagination } from '../common/pagination.js';
 import { CreateNoteDto } from '../observation/dto/create-note.dto.js';
 
 @Injectable()
@@ -17,13 +18,24 @@ export class InternmentService {
     private readonly encounters: EncountersService,
   ) {}
 
-  async list() {
-    const encounters = await this.prisma.encounter.findMany({
-      where: { status: 'AGUARDANDO_INTERNACAO' },
-      include: ENCOUNTER_DETAIL_INCLUDE,
-      orderBy: { arrivedAt: 'asc' },
-    });
-    return encounters.map((e) => this.encounters.serializeDetail(e));
+  async list(page?: string, pageSize?: string) {
+    const pagination = parsePagination(page, pageSize);
+    const where = { status: 'AGUARDANDO_INTERNACAO' as const };
+    const [encounters, total] = await Promise.all([
+      this.prisma.encounter.findMany({
+        where,
+        include: ENCOUNTER_DETAIL_INCLUDE,
+        orderBy: { arrivedAt: 'asc' },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      this.prisma.encounter.count({ where }),
+    ]);
+    return buildPaginatedResult(
+      encounters.map((e) => this.encounters.serializeDetail(e)),
+      total,
+      pagination,
+    );
   }
 
   async detail(encounterId: string) {
@@ -68,15 +80,24 @@ export class InternmentService {
   async resolve(encounterId: string) {
     await this.requireRequest(encounterId);
 
-    // Atomic conditional update — guards against resolving the same
-    // pendency twice from two concurrent requests.
-    const result = await this.prisma.internmentRequest.updateMany({
-      where: { encounterId, status: 'PENDENTE' },
-      data: { status: 'RESOLVIDO', resolvedAt: new Date() },
+    await this.prisma.$transaction(async (tx) => {
+      // Atomic conditional update — guards against resolving the same
+      // pendency twice from two concurrent requests.
+      const result = await tx.internmentRequest.updateMany({
+        where: { encounterId, status: 'PENDENTE' },
+        data: { status: 'RESOLVIDO', resolvedAt: new Date() },
+      });
+      if (result.count === 0) {
+        throw new BadRequestException('Pendência já resolvida');
+      }
+
+      await this.encounters.transitionStatus(
+        tx,
+        encounterId,
+        ['AGUARDANDO_INTERNACAO'],
+        'FINALIZADO',
+      );
     });
-    if (result.count === 0) {
-      throw new BadRequestException('Pendência já resolvida');
-    }
 
     return this.detail(encounterId);
   }

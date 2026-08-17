@@ -21,4 +21,9 @@ export class DashboardController {
   arrivalsMonthly() {
     return this.dashboardService.arrivalsMonthly();
   }
+
+  @Get('recent-activity')
+  recentActivity() {
+    return this.dashboardService.recentActivity();
+  }
 }

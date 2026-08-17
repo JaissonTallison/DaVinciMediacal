@@ -8,6 +8,7 @@ import {
   ENCOUNTER_DETAIL_INCLUDE,
   EncountersService,
 } from '../encounters/encounters.service.js';
+import { buildPaginatedResult, parsePagination } from '../common/pagination.js';
 import { CompleteAttendanceDto } from './dto/complete-attendance.dto.js';
 
 @Injectable()
@@ -19,7 +20,7 @@ export class AttendanceService {
 
   async queue() {
     const encounters = await this.prisma.encounter.findMany({
-      where: { status: 'AGUARDANDO_ATENDIMENTO' },
+      where: { status: { in: ['AGUARDANDO_ATENDIMENTO', 'EM_ATENDIMENTO'] } },
       include: ENCOUNTER_DETAIL_INCLUDE,
       orderBy: { arrivedAt: 'asc' },
     });
@@ -90,14 +91,48 @@ export class AttendanceService {
         nextStatus,
       );
 
-      await tx.consultation.update({
+      const consultation = await tx.consultation.update({
         where: { encounterId },
         data: {
           notes: dto.notes,
+          diagnosisCid: dto.diagnosisCid,
           outcome: dto.outcome,
           completedAt: new Date(),
         },
       });
+
+      if (dto.medications?.length) {
+        await tx.prescriptionItem.createMany({
+          data: dto.medications.map((item) => ({
+            consultationId: consultation.id,
+            medication: item.medication,
+            route: item.route,
+            dosage: item.dosage,
+            quantity: item.quantity,
+          })),
+        });
+      }
+
+      if (dto.examRequests?.length) {
+        await tx.examRequest.createMany({
+          data: dto.examRequests.map((item) => ({
+            consultationId: consultation.id,
+            examName: item.examName,
+            notes: item.notes,
+          })),
+        });
+      }
+
+      if (dto.certificate) {
+        await tx.medicalCertificate.create({
+          data: {
+            consultationId: consultation.id,
+            daysOff: dto.certificate.daysOff,
+            cid: dto.certificate.cid,
+            content: dto.certificate.content,
+          },
+        });
+      }
 
       if (dto.outcome === 'OBSERVACAO') {
         await tx.observation.create({ data: { encounterId } });
@@ -115,15 +150,25 @@ export class AttendanceService {
     return { id: encounterId, outcome: dto.outcome };
   }
 
-  async myHistory(professionalId: string) {
-    const encounters = await this.prisma.encounter.findMany({
-      where: {
-        consultation: { professionalId, completedAt: { not: null } },
-      },
-      include: ENCOUNTER_DETAIL_INCLUDE,
-      orderBy: { arrivedAt: 'desc' },
-      take: 100,
-    });
-    return encounters.map((e) => this.encounters.serializeDetail(e));
+  async myHistory(professionalId: string, page?: string, pageSize?: string) {
+    const pagination = parsePagination(page, pageSize);
+    const where = {
+      consultation: { professionalId, completedAt: { not: null } },
+    };
+    const [encounters, total] = await Promise.all([
+      this.prisma.encounter.findMany({
+        where,
+        include: ENCOUNTER_DETAIL_INCLUDE,
+        orderBy: { arrivedAt: 'desc' },
+        skip: pagination.skip,
+        take: pagination.take,
+      }),
+      this.prisma.encounter.count({ where }),
+    ]);
+    return buildPaginatedResult(
+      encounters.map((e) => this.encounters.serializeDetail(e)),
+      total,
+      pagination,
+    );
   }
 }

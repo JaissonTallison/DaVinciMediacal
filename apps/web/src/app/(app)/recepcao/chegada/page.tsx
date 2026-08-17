@@ -2,36 +2,65 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { UserPlus, UserX } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Field, Input } from '@/components/ui/field';
+import { Modal } from '@/components/ui/modal';
+import { PageHeader } from '@/components/ui/page-header';
+import { Field, Input, Select, Textarea } from '@/components/ui/field';
+import { SearchInput } from '@/components/ui/search-input';
 import { Table, TableBody, TableHead, Th, Td, Tr } from '@/components/ui/table';
+import { Pagination } from '@/components/ui/pagination';
 import { EmptyState, TableSkeleton } from '@/components/ui/states';
-import { UserX } from 'lucide-react';
 import { ApiError } from '@/lib/api-client';
-import { formatCpf, formatDate } from '@/lib/format';
+import {
+  ARRIVAL_TYPE_LABELS,
+  BRAZIL_STATES,
+  formatCpf,
+  formatDate,
+  RACE_LABELS,
+  SEX_LABELS,
+} from '@/lib/format';
 import {
   useCreatePatient,
   usePatientSearch,
   type CreatePatientInput,
 } from '@/lib/queries/patients';
 import { useRegisterArrival } from '@/lib/queries/reception';
-import type { Patient } from '@/lib/types';
+import type { ArrivalType, Patient, PatientRace, PatientSex } from '@/lib/types';
+
+const ARRIVAL_TYPE_OPTIONS: ArrivalType[] = [
+  'ESPONTANEA',
+  'RETORNO_AGENDADO',
+  'ENCAMINHAMENTO',
+  'AMBULANCIA_EMERGENCIA',
+];
 
 export default function ChegadaPage() {
   const router = useRouter();
+  const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const [showNewPatientForm, setShowNewPatientForm] = useState(false);
+  const [page, setPage] = useState(1);
+  const [showNewPatientModal, setShowNewPatientModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [arrivalType, setArrivalType] = useState<ArrivalType>('ESPONTANEA');
+  const [receptionNotes, setReceptionNotes] = useState('');
 
-  const { data: results, isLoading } = usePatientSearch(query);
+  const { data: searchResult, isLoading } = usePatientSearch(query, page);
+  const results = searchResult?.items;
   const createPatient = useCreatePatient();
   const registerArrival = useRegisterArrival();
 
   const handleRegisterArrival = async (patient: Patient) => {
     setError(null);
     try {
-      await registerArrival.mutateAsync(patient.id);
+      await registerArrival.mutateAsync({
+        patientId: patient.id,
+        arrivalType,
+        receptionNotes: receptionNotes || undefined,
+      });
+      toast.success(`Chegada registrada para ${patient.name}.`);
       router.push('/recepcao');
     } catch (err) {
       setError(
@@ -46,7 +75,13 @@ export default function ChegadaPage() {
     setError(null);
     try {
       const patient = await createPatient.mutateAsync(input);
-      await registerArrival.mutateAsync(patient.id);
+      await registerArrival.mutateAsync({
+        patientId: patient.id,
+        arrivalType,
+        receptionNotes: receptionNotes || undefined,
+      });
+      toast.success(`Paciente ${patient.name} cadastrado e chegada registrada.`);
+      setShowNewPatientModal(false);
       router.push('/recepcao');
     } catch (err) {
       setError(
@@ -59,9 +94,17 @@ export default function ChegadaPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-serif text-2xl font-semibold text-foreground">
-        Registrar Chegada
-      </h1>
+      <PageHeader
+        eyebrow="Recepção"
+        title="Registrar Chegada"
+        description="Busque um paciente já cadastrado ou registre um novo atendimento."
+        action={
+          <Button onClick={() => setShowNewPatientModal(true)}>
+            <UserPlus className="h-4 w-4" />
+            Cadastrar Paciente
+          </Button>
+        }
+      />
 
       {error && (
         <div className="rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -70,15 +113,48 @@ export default function ChegadaPage() {
       )}
 
       <Card>
-        <CardHeader title="Buscar paciente existente" />
-        <CardBody className="flex flex-col gap-4">
-          <Field label="Nome, CPF ou SUS">
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Digite para buscar..."
+        <CardHeader title="Dados da chegada" />
+        <CardBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Tipo de chegada">
+            <Select
+              value={arrivalType}
+              onChange={(e) => setArrivalType(e.target.value as ArrivalType)}
+            >
+              {ARRIVAL_TYPE_OPTIONS.map((type) => (
+                <option key={type} value={type}>
+                  {ARRIVAL_TYPE_LABELS[type]}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Observações da recepção" className="sm:col-span-2">
+            <Textarea
+              value={receptionNotes}
+              onChange={(e) => setReceptionNotes(e.target.value)}
+              placeholder="Opcional"
             />
           </Field>
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardHeader title="Buscar paciente existente" />
+        <CardBody className="flex flex-col gap-4">
+          <SearchInput
+            label="Nome, CPF ou SUS"
+            placeholder="Digite para buscar..."
+            value={search}
+            onChange={setSearch}
+            onSearch={() => {
+              setQuery(search);
+              setPage(1);
+            }}
+            onClear={() => {
+              setSearch('');
+              setQuery('');
+              setPage(1);
+            }}
+          />
 
           {isLoading && <TableSkeleton columns={4} rows={2} />}
 
@@ -86,7 +162,7 @@ export default function ChegadaPage() {
             <EmptyState
               icon={UserX}
               title="Nenhum paciente encontrado"
-              description="Cadastre um novo paciente abaixo."
+              description="Cadastre um novo paciente pelo botão no topo da página."
             />
           )}
 
@@ -119,98 +195,264 @@ export default function ChegadaPage() {
             </Table>
           )}
         </CardBody>
-      </Card>
 
-      <Card>
-        <CardHeader
-          title="Cadastrar novo paciente"
-          action={
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowNewPatientForm((v) => !v)}
-            >
-              {showNewPatientForm ? 'Ocultar' : 'Novo paciente'}
-            </Button>
-          }
-        />
-        {showNewPatientForm && (
-          <CardBody>
-            <NewPatientForm
-              submitting={createPatient.isPending || registerArrival.isPending}
-              onSubmit={handleCreateAndRegister}
-            />
-          </CardBody>
+        {searchResult && searchResult.total > 0 && (
+          <Pagination
+            page={searchResult.page}
+            pageSize={searchResult.pageSize}
+            total={searchResult.total}
+            totalPages={searchResult.totalPages}
+            onPageChange={setPage}
+          />
         )}
       </Card>
+
+      <Modal
+        open={showNewPatientModal}
+        onOpenChange={setShowNewPatientModal}
+        title="Cadastrar novo paciente"
+        description="A chegada é registrada automaticamente após o cadastro."
+        icon={UserPlus}
+        className="max-w-5xl"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setShowNewPatientModal(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              form="new-patient-form"
+              disabled={createPatient.isPending || registerArrival.isPending}
+            >
+              {createPatient.isPending || registerArrival.isPending
+                ? 'Registrando...'
+                : 'Cadastrar e Registrar Chegada'}
+            </Button>
+          </>
+        }
+      >
+        <NewPatientForm onSubmit={handleCreateAndRegister} />
+      </Modal>
+    </div>
+  );
+}
+
+function FormSection({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-[12.5px] font-semibold uppercase tracking-wide text-foreground-muted border-b border-border pb-2">
+        {title}
+      </p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">{children}</div>
     </div>
   );
 }
 
 function NewPatientForm({
-  submitting,
   onSubmit,
 }: {
-  submitting: boolean;
   onSubmit: (input: CreatePatientInput) => void;
 }) {
   const [name, setName] = useState('');
+  const [motherName, setMotherName] = useState('');
   const [cpf, setCpf] = useState('');
+  const [rg, setRg] = useState('');
   const [susNumber, setSusNumber] = useState('');
+  const [medicalRecordNumber, setMedicalRecordNumber] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [sex, setSex] = useState<PatientSex | ''>('');
+  const [race, setRace] = useState<PatientRace | ''>('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [cep, setCep] = useState('');
+  const [street, setStreet] = useState('');
+  const [number, setNumber] = useState('');
+  const [complement, setComplement] = useState('');
+  const [neighborhood, setNeighborhood] = useState('');
+  const [city, setCity] = useState('');
+  const [state, setState] = useState('');
 
   return (
     <form
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+      id="new-patient-form"
+      className="flex flex-col gap-6"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit({
           name,
+          motherName: motherName || undefined,
           cpf,
+          rg: rg || undefined,
           susNumber: susNumber || undefined,
+          medicalRecordNumber: medicalRecordNumber || undefined,
           birthDate,
+          sex: sex || undefined,
+          race: race || undefined,
           phone: phone || undefined,
+          email: email || undefined,
+          cep: cep || undefined,
+          street: street || undefined,
+          number: number || undefined,
+          complement: complement || undefined,
+          neighborhood: neighborhood || undefined,
+          city: city || undefined,
+          state: state || undefined,
         });
       }}
     >
-      <Field label="Nome completo">
-        <Input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      </Field>
-      <Field label="CPF">
-        <Input
-          required
-          value={cpf}
-          onChange={(e) => setCpf(e.target.value)}
-          placeholder="Somente números"
-        />
-      </Field>
-      <Field label="Número do SUS (opcional)">
-        <Input
-          value={susNumber}
-          onChange={(e) => setSusNumber(e.target.value)}
-        />
-      </Field>
-      <Field label="Data de nascimento">
-        <Input
-          required
-          type="date"
-          value={birthDate}
-          onChange={(e) => setBirthDate(e.target.value)}
-        />
-      </Field>
-      <Field label="Telefone (opcional)">
-        <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
-      </Field>
-      <div className="flex items-end sm:col-span-2">
-        <Button type="submit" disabled={submitting}>
-          {submitting ? 'Registrando...' : 'Cadastrar e Registrar Chegada'}
-        </Button>
-      </div>
+      <FormSection title="Dados pessoais">
+        <Field label="Nome completo" className="sm:col-span-2">
+          <Input
+            required
+            placeholder="Digite o nome completo"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Field>
+        <Field label="Nome da mãe" className="sm:col-span-2">
+          <Input
+            placeholder="Digite o nome da mãe"
+            value={motherName}
+            onChange={(e) => setMotherName(e.target.value)}
+          />
+        </Field>
+        <Field label="CPF">
+          <Input
+            required
+            value={cpf}
+            onChange={(e) => setCpf(e.target.value)}
+            placeholder="Somente números"
+          />
+        </Field>
+        <Field label="RG">
+          <Input placeholder="Digite o RG" value={rg} onChange={(e) => setRg(e.target.value)} />
+        </Field>
+        <Field label="Data de nascimento">
+          <Input
+            required
+            type="date"
+            value={birthDate}
+            onChange={(e) => setBirthDate(e.target.value)}
+          />
+        </Field>
+        <Field label="Sexo">
+          <Select value={sex} onChange={(e) => setSex(e.target.value as PatientSex)}>
+            <option value="">Selecione...</option>
+            {Object.entries(SEX_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Raça/Etnia">
+          <Select value={race} onChange={(e) => setRace(e.target.value as PatientRace)}>
+            <option value="">Selecione...</option>
+            {Object.entries(RACE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </FormSection>
+
+      <FormSection title="Contato e documentos">
+        <Field label="Telefone celular">
+          <Input
+            placeholder="(00) 00000-0000"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </Field>
+        <Field label="E-mail">
+          <Input
+            type="email"
+            placeholder="exemplo@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </Field>
+        <Field label="Nº Cartão SUS">
+          <Input
+            placeholder="Digite o nº do Cartão SUS"
+            value={susNumber}
+            onChange={(e) => setSusNumber(e.target.value)}
+          />
+        </Field>
+        <Field label="Nº do Prontuário">
+          <Input
+            placeholder="Digite o nº do prontuário"
+            value={medicalRecordNumber}
+            onChange={(e) => setMedicalRecordNumber(e.target.value)}
+          />
+        </Field>
+      </FormSection>
+
+      <FormSection title="Endereço">
+        <Field label="CEP">
+          <Input
+            value={cep}
+            onChange={(e) => setCep(e.target.value)}
+            placeholder="Somente números"
+          />
+        </Field>
+        <Field label="Número">
+          <Input
+            placeholder="Digite o número"
+            value={number}
+            onChange={(e) => setNumber(e.target.value)}
+          />
+        </Field>
+        <Field label="UF">
+          <Select value={state} onChange={(e) => setState(e.target.value)}>
+            <option value="">Selecione...</option>
+            {BRAZIL_STATES.map((uf) => (
+              <option key={uf} value={uf}>
+                {uf}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Bairro">
+          <Input
+            placeholder="Digite o bairro"
+            value={neighborhood}
+            onChange={(e) => setNeighborhood(e.target.value)}
+          />
+        </Field>
+        <Field label="Logradouro" className="sm:col-span-2">
+          <Input
+            placeholder="Digite o logradouro"
+            value={street}
+            onChange={(e) => setStreet(e.target.value)}
+          />
+        </Field>
+        <Field label="Complemento">
+          <Input
+            placeholder="Opcional"
+            value={complement}
+            onChange={(e) => setComplement(e.target.value)}
+          />
+        </Field>
+        <Field label="Cidade">
+          <Input
+            placeholder="Digite a cidade"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+          />
+        </Field>
+      </FormSection>
     </form>
   );
 }

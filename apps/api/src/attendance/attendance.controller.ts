@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -26,9 +27,13 @@ export class AttendanceController {
   }
 
   @Get('my-history')
-  myHistory(@Req() req: Request) {
+  myHistory(
+    @Req() req: Request,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+  ) {
     const payload = req.user as JwtPayload;
-    return this.attendanceService.myHistory(payload.sub);
+    return this.attendanceService.myHistory(payload.sub, page, pageSize);
   }
 
   @Get(':encounterId')

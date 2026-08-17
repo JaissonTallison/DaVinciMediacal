@@ -24,6 +24,14 @@ export interface ArrivalsMonth {
   count: number;
 }
 
+export interface RecentActivityEntry {
+  id: string;
+  encounterId: string;
+  patientName: string;
+  status: string;
+  changedAt: string;
+}
+
 export function useDashboardSummary() {
   return useQuery({
     queryKey: ['dashboard', 'summary'],
@@ -45,5 +53,14 @@ export function useArrivalsMonthly() {
     queryKey: ['dashboard', 'arrivals-monthly'],
     queryFn: () => apiFetch<ArrivalsMonth[]>('/dashboard/arrivals-monthly'),
     refetchInterval: 60000,
+  });
+}
+
+export function useRecentActivity() {
+  return useQuery({
+    queryKey: ['dashboard', 'recent-activity'],
+    queryFn: () =>
+      apiFetch<RecentActivityEntry[]>('/dashboard/recent-activity'),
+    refetchInterval: 20000,
   });
 }
