@@ -10,7 +10,15 @@ import {
   MinLength,
 } from 'class-validator';
 
-const ROLES = ['ADMIN', 'RECEPCIONISTA', 'ENFERMEIRO', 'MEDICO', 'GESTOR'];
+const ROLES = [
+  'ADMIN',
+  'RECEPCIONISTA',
+  'ENFERMEIRO',
+  'MEDICO',
+  'GESTOR',
+  'FARMACEUTICO',
+  'DENTISTA',
+];
 
 export class CreateUserDto {
   @IsString()

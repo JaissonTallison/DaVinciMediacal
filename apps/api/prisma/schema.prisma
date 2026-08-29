@@ -13,6 +13,8 @@ enum UserRole {
   ENFERMEIRO
   MEDICO
   GESTOR
+  FARMACEUTICO
+  DENTISTA
 }
 
 model User {
@@ -32,6 +34,8 @@ model User {
   consultations Consultation[]
   observationNotes ObservationNote[]
   internmentNotes  InternmentNote[]
+  dispensedPrescriptions PrescriptionItem[]
+  dentalEncounters DentalEncounter[]
 }
 
 model Professional {
@@ -66,6 +70,7 @@ model Professional {
 
   user           User?
   scheduleBlocks ScheduleBlock[]
+  dentalAppointments DentalAppointment[]
 }
 
 model Hospital {
@@ -156,6 +161,8 @@ model Patient {
   updatedAt DateTime @updatedAt
 
   encounters Encounter[]
+  dentalEncounters   DentalEncounter[]
+  dentalAppointments DentalAppointment[]
 }
 
 enum EncounterStatus {
@@ -272,6 +279,10 @@ model PrescriptionItem {
   route          String
   dosage         String?
   quantity       String?
+  dispensed      Boolean      @default(false)
+  dispensedAt    DateTime?
+  dispensedById  String?
+  dispensedBy    User?        @relation(fields: [dispensedById], references: [id])
   createdAt      DateTime     @default(now())
 
   @@index([consultationId])
@@ -342,4 +353,66 @@ model InternmentNote {
   createdAt           DateTime          @default(now())
 
   @@index([internmentRequestId])
+}
+
+enum DentalDemandType {
+  LIVRE
+  AGENDADA
+}
+
+enum DentalEncounterStatus {
+  AGUARDANDO
+  EM_ATENDIMENTO
+  FINALIZADO
+}
+
+enum DentalAppointmentStatus {
+  AGENDADO
+  ATENDIDO
+  CANCELADO
+}
+
+model DentalEncounter {
+  id          String                 @id @default(uuid())
+  patientId   String
+  patient     Patient                @relation(fields: [patientId], references: [id])
+  demandType  DentalDemandType
+  status      DentalEncounterStatus  @default(AGUARDANDO)
+  reason      String?
+  arrivedAt   DateTime               @default(now())
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  dentistId String?
+  dentist   User?   @relation(fields: [dentistId], references: [id])
+
+  procedure String?
+  teeth     String?
+  notes     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  appointment DentalAppointment?
+
+  @@index([status])
+}
+
+model DentalAppointment {
+  id          String                  @id @default(uuid())
+  patientId   String
+  patient     Patient                 @relation(fields: [patientId], references: [id])
+  dentistId   String?
+  dentist     Professional?           @relation(fields: [dentistId], references: [id])
+  scheduledAt DateTime
+  notes       String?
+  status      DentalAppointmentStatus @default(AGENDADO)
+
+  encounterId String?          @unique
+  encounter   DentalEncounter? @relation(fields: [encounterId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([scheduledAt])
 }

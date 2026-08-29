@@ -20,6 +20,11 @@ import { ProfessionalsService } from './professionals.service.js';
 export class ProfessionalsController {
   constructor(private readonly professionalsService: ProfessionalsService) {}
 
+  @Get('staff-picker')
+  staffPicker(@Query('cargo') cargo?: string) {
+    return this.professionalsService.staffPicker(cargo);
+  }
+
   @Get()
   @Roles('ADMIN', 'GESTOR')
   list(

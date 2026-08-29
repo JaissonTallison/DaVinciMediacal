@@ -1,5 +1,11 @@
 export type UserRole =
-  'ADMIN' | 'RECEPCIONISTA' | 'ENFERMEIRO' | 'MEDICO' | 'GESTOR';
+  | 'ADMIN'
+  | 'RECEPCIONISTA'
+  | 'ENFERMEIRO'
+  | 'MEDICO'
+  | 'GESTOR'
+  | 'FARMACEUTICO'
+  | 'DENTISTA';
 
 export interface PaginatedResult<T> {
   items: T[];
@@ -114,6 +120,28 @@ export interface PrescriptionItemRecord {
   route: string;
   dosage: string | null;
   quantity: string | null;
+  dispensed: boolean;
+  dispensedAt: string | null;
+}
+
+export interface PharmacyPrescription {
+  id: string;
+  medication: string;
+  route: string;
+  dosage: string | null;
+  quantity: string | null;
+  dispensed: boolean;
+  dispensedAt: string | null;
+  dispensedByName: string | null;
+  createdAt: string;
+  encounterId: string;
+  prescribedByName: string;
+  patient: {
+    id: string;
+    name: string;
+    cpf: string;
+    birthDate: string;
+  };
 }
 
 export interface ExamRequestRecord {
@@ -276,4 +304,39 @@ export interface ScheduleBlock {
   endTime: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export type DentalDemandType = 'LIVRE' | 'AGENDADA';
+
+export type DentalEncounterStatus = 'AGUARDANDO' | 'EM_ATENDIMENTO' | 'FINALIZADO';
+
+export type DentalAppointmentStatus = 'AGENDADO' | 'ATENDIDO' | 'CANCELADO';
+
+export interface DentalEncounter {
+  id: string;
+  patientId: string;
+  patient: Patient;
+  demandType: DentalDemandType;
+  status: DentalEncounterStatus;
+  reason: string | null;
+  arrivedAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  dentistId: string | null;
+  dentistName: string | null;
+  procedure: string | null;
+  teeth: string | null;
+  notes: string | null;
+}
+
+export interface DentalAppointment {
+  id: string;
+  patientId: string;
+  patient: Patient;
+  dentistId: string | null;
+  dentistName: string | null;
+  scheduledAt: string;
+  notes: string | null;
+  status: DentalAppointmentStatus;
+  encounterId: string | null;
 }

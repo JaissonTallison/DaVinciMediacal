@@ -1,7 +1,9 @@
 'use client';
 
 import { use } from 'react';
+import { Printer, FileText } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { RiskBadge, StatusBadge } from '@/components/ui/badge';
 import { ErrorMessage, Loading } from '@/components/ui/states';
@@ -163,6 +165,35 @@ function EncounterCard({ encounter }: { encounter: EncounterDetail }) {
                 ? ` · desfecho: ${OUTCOME_LABELS[encounter.consultation.outcome]}`
                 : ''}
             </p>
+            {(encounter.consultation.medications.length > 0 ||
+              encounter.consultation.certificate) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {encounter.consultation.medications.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      window.open(`/imprimir/receita/${encounter.id}`, '_blank')
+                    }
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    Imprimir Receita
+                  </Button>
+                )}
+                {encounter.consultation.certificate && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() =>
+                      window.open(`/imprimir/atestado/${encounter.id}`, '_blank')
+                    }
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    Imprimir Atestado
+                  </Button>
+                )}
+              </div>
+            )}
           </Section>
         )}
 

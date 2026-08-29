@@ -29,14 +29,16 @@ import type { StaffUser, UserRole } from '@/lib/types';
 // is derived from it so permissions keep working exactly as before.
 const LEVEL_TO_ROLE: Record<number, UserRole> = {
   1: 'RECEPCIONISTA',
-  2: 'ENFERMEIRO',
-  3: 'MEDICO',
-  4: 'GESTOR',
-  5: 'ADMIN',
+  2: 'FARMACEUTICO',
+  3: 'DENTISTA',
+  4: 'ENFERMEIRO',
+  5: 'MEDICO',
+  6: 'GESTOR',
+  7: 'ADMIN',
 };
 
 function roleForLevel(level: number): UserRole {
-  const clamped = Math.min(5, Math.max(1, Math.round(level)));
+  const clamped = Math.min(7, Math.max(1, Math.round(level)));
   return LEVEL_TO_ROLE[clamped];
 }
 
@@ -274,18 +276,18 @@ function CreateUserModal({
           </p>
         </div>
         <div>
-          <Field label="Nível de Acesso (0-5)">
+          <Field label="Nível de Acesso (0-7)">
             <Input
               required
               type="number"
               min={0}
-              max={5}
+              max={7}
               value={level}
               onChange={(e) => setLevel(Number(e.target.value))}
             />
           </Field>
           <p className="mt-1.5 text-[13px] text-foreground-muted">
-            Ex: 1=Recepcionista, 2=Enfermeiro, 3=Médico, 4=Gestor, 5=Admin.
+            Ex: 1=Recepcionista, 2=Farmacêutico, 3=Dentista, 4=Enfermeiro, 5=Médico, 6=Gestor, 7=Admin.
           </p>
         </div>
         <Field label="Status">
@@ -414,18 +416,18 @@ function EditUserForm({
         </p>
       </div>
       <div>
-        <Field label="Nível de Acesso (0-5)">
+        <Field label="Nível de Acesso (0-7)">
           <Input
             required
             type="number"
             min={0}
-            max={5}
+            max={7}
             value={level}
             onChange={(e) => setLevel(Number(e.target.value))}
           />
         </Field>
         <p className="mt-1.5 text-[13px] text-foreground-muted">
-          Ex: 1=Recepcionista, 2=Enfermeiro, 3=Médico, 4=Gestor, 5=Admin.
+          Ex: 1=Recepcionista, 2=Farmacêutico, 3=Dentista, 4=Enfermeiro, 5=Médico, 6=Gestor, 7=Admin.
         </p>
       </div>
       <Field label="Nova senha (opcional)">

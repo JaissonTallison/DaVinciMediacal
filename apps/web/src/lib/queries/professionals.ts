@@ -27,6 +27,25 @@ export function useProfessionalCargos() {
   });
 }
 
+export interface ProfessionalPickerEntry {
+  id: string;
+  name: string;
+}
+
+/** Lightweight, low-privilege professional list (id + name, active only) —
+ * accessible to any authenticated role, unlike `useProfessionals` which
+ * requires ADMIN/GESTOR. Used for in-workflow pickers (e.g. scheduling a
+ * dental appointment) where the acting user isn't necessarily an admin. */
+export function useProfessionalStaffPicker(cargo?: string) {
+  return useQuery({
+    queryKey: ['professionals', 'staff-picker', cargo ?? 'all'],
+    queryFn: () =>
+      apiFetch<ProfessionalPickerEntry[]>('/professionals/staff-picker', {
+        query: { cargo },
+      }),
+  });
+}
+
 export interface CreateProfessionalInput {
   name: string;
   cpf?: string;

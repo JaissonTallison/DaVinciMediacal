@@ -17,6 +17,8 @@ export const ROUTE_ROLES: Record<string, UserRole[]> = {
   '/atendimento': ['MEDICO', 'GESTOR', 'ADMIN'],
   '/alas/observacao': ['MEDICO', 'ENFERMEIRO', 'GESTOR', 'ADMIN'],
   '/alas/internacao': ['MEDICO', 'GESTOR', 'ADMIN'],
+  '/farmacia': ['FARMACEUTICO', 'GESTOR', 'ADMIN'],
+  '/odontologia': ['DENTISTA', 'RECEPCIONISTA', 'GESTOR', 'ADMIN'],
   '/pacientes': ['RECEPCIONISTA', 'MEDICO', 'ENFERMEIRO', 'GESTOR', 'ADMIN'],
   '/gestao/profissionais': ['ADMIN', 'GESTOR'],
   '/gestao/usuarios': ['ADMIN', 'GESTOR'],

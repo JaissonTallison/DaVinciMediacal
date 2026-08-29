@@ -105,6 +105,19 @@ export const ROLE_LABELS: Record<string, string> = {
   ENFERMEIRO: 'Enfermeiro(a)',
   MEDICO: 'Médico(a)',
   GESTOR: 'Gestor(a)',
+  FARMACEUTICO: 'Farmacêutico(a)',
+  DENTISTA: 'Dentista',
+};
+
+export const DENTAL_DEMAND_LABELS: Record<string, string> = {
+  LIVRE: 'Demanda Livre',
+  AGENDADA: 'Demanda Agendada',
+};
+
+export const DENTAL_STATUS_LABELS: Record<string, string> = {
+  AGUARDANDO: 'Aguardando',
+  EM_ATENDIMENTO: 'Em Atendimento',
+  FINALIZADO: 'Finalizado',
 };
 
 export const DAY_LABELS: Record<string, string> = {
@@ -146,6 +159,7 @@ export const CARGO_OPTIONS = [
   'Auxiliar de Enfermagem',
   'Auxiliar de Higienização',
   'Biomédico(a)',
+  'Cirurgião(ã)-Dentista',
   'Copeiro(a)',
   'Diretor(a) Hospitalar',
   'Enfermeiro(a) (Nível Superior)',

@@ -12,6 +12,8 @@ import {
   Eye,
   Inbox,
   LayoutDashboard,
+  Pill,
+  Smile,
   Stethoscope,
   UserCog,
   UserPlus,
@@ -93,6 +95,8 @@ const NAV: NavEntry[] = [
   },
   { href: '/triagem', label: 'Triagem', icon: ClipboardCheck, tone: 'accent' },
   { href: '/atendimento', label: 'Atendimento', icon: Stethoscope, tone: 'success' },
+  { href: '/farmacia', label: 'Farmácia', icon: Pill, tone: 'success' },
+  { href: '/odontologia', label: 'Odontologia', icon: Smile, tone: 'accent' },
   {
     label: 'Alas',
     tone: 'observation',

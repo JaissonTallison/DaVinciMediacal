@@ -77,6 +77,8 @@ type EncounterWithRelations = {
       route: string;
       dosage: string | null;
       quantity: string | null;
+      dispensed: boolean;
+      dispensedAt: Date | null;
     }[];
     examRequests: {
       id: string;
@@ -223,6 +225,8 @@ export class EncountersService {
               route: item.route,
               dosage: item.dosage,
               quantity: item.quantity,
+              dispensed: item.dispensed,
+              dispensedAt: item.dispensedAt,
             })),
             examRequests: encounter.consultation.examRequests.map((item) => ({
               id: item.id,

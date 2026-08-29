@@ -7,11 +7,13 @@ import { AppService } from './app.service.js';
 import { AttendanceModule } from './attendance/attendance.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
+import { DentalModule } from './dental/dental.module.js';
 import { EncountersModule } from './encounters/encounters.module.js';
 import { HospitalsModule } from './hospitals/hospitals.module.js';
 import { InternmentModule } from './internment/internment.module.js';
 import { ObservationModule } from './observation/observation.module.js';
 import { PatientsModule } from './patients/patients.module.js';
+import { PharmacyModule } from './pharmacy/pharmacy.module.js';
 import { ProfessionalsModule } from './professionals/professionals.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ReceptionModule } from './reception/reception.module.js';
@@ -39,6 +41,8 @@ import { UsersModule } from './users/users.module.js';
     HospitalsModule,
     SchedulesModule,
     ProfessionalsModule,
+    PharmacyModule,
+    DentalModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

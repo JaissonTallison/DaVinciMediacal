@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { FileText, StickyNote, CircleCheck } from 'lucide-react';
+import { FileText, StickyNote, CircleCheck, Printer } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
@@ -203,6 +203,17 @@ function ReportModal({
         encounter?.internmentRequest
           ? `Ala solicitada: ${encounter.internmentRequest.requestedWard}`
           : undefined
+      }
+      footer={
+        encounter?.internmentRequest?.reportContent ? (
+          <Button
+            variant="secondary"
+            onClick={() => window.open(`/imprimir/laudo/${encounter.id}`, '_blank')}
+          >
+            <Printer className="h-4 w-4" />
+            Imprimir
+          </Button>
+        ) : undefined
       }
     >
       <p className="whitespace-pre-wrap text-sm text-foreground">

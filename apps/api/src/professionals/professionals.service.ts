@@ -16,6 +16,14 @@ function normalizeSearchTerm(value: string): string {
 export class ProfessionalsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async staffPicker(cargo?: string) {
+    return this.prisma.professional.findMany({
+      where: { active: true, ...(cargo ? { cargo } : {}) },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+
   async list(
     q?: string,
     cargo?: string,

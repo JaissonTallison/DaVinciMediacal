@@ -3,5 +3,6 @@ packages:
 allowBuilds:
   '@prisma/engines': true
   bcrypt: true
+  core-js: set this to true or false
   prisma: true
   unrs-resolver: true
