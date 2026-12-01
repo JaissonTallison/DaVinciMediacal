@@ -10,11 +10,7 @@ import type {
   PatientSex,
 } from '@/lib/types';
 
-export function usePatientSearch(
-  query: string,
-  page = 1,
-  pageSize = 20,
-) {
+export function usePatientSearch(query: string, page = 1, pageSize = 20) {
   return useQuery({
     queryKey: ['patients', 'search', query, page, pageSize],
     queryFn: () =>
@@ -62,4 +58,47 @@ export function usePatientHistory(patientId: string | null) {
     queryFn: () => apiFetch<PatientHistory>(`/patients/${patientId}/history`),
     enabled: !!patientId,
   });
+}
+
+export type PatientPrefill = Partial<CreatePatientInput>;
+
+export type PatientLookupResult =
+  | { source: 'LOCAL'; patient: Patient }
+  | { source: 'SUS'; sourceName: string; data: PatientPrefill }
+  | { source: null; susUnavailable: boolean };
+
+export function lookupPatientByCpf(cpf: string) {
+  return apiFetch<PatientLookupResult>('/patients/lookup', { query: { cpf } });
+}
+
+export interface CepAddress {
+  street: string;
+  complement: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+}
+
+/** Consulta o endereço no ViaCEP (serviço público e gratuito). */
+export async function fetchAddressByCep(
+  cep: string,
+): Promise<CepAddress | null> {
+  const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+  if (!res.ok) return null;
+  const data = (await res.json()) as {
+    erro?: boolean | string;
+    logradouro?: string;
+    complemento?: string;
+    bairro?: string;
+    localidade?: string;
+    uf?: string;
+  };
+  if (data.erro) return null;
+  return {
+    street: data.logradouro ?? '',
+    complement: data.complemento ?? '',
+    neighborhood: data.bairro ?? '',
+    city: data.localidade ?? '',
+    state: data.uf ?? '',
+  };
 }

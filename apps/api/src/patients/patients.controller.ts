@@ -29,6 +29,12 @@ export class PatientsController {
     return this.patientsService.search(q, page, pageSize);
   }
 
+  @Get('lookup')
+  @Roles('RECEPCIONISTA', 'GESTOR')
+  lookup(@Query('cpf') cpf?: string) {
+    return this.patientsService.lookupByCpf(cpf);
+  }
+
   @Post()
   @Roles('RECEPCIONISTA')
   create(@Body() dto: CreatePatientDto) {
