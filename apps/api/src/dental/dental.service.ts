@@ -137,6 +137,14 @@ export class DentalService {
     if (!patient) {
       throw new NotFoundException('Paciente não encontrado');
     }
+    if (dto.dentistId) {
+      const dentist = await this.prisma.professional.findUnique({
+        where: { id: dto.dentistId },
+      });
+      if (!dentist) {
+        throw new NotFoundException('Dentista não encontrado');
+      }
+    }
 
     const appointment = await this.prisma.dentalAppointment.create({
       data: {
