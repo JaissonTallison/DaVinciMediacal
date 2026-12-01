@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 
 export enum ArrivalTypeDto {
   ESPONTANEA = 'ESPONTANEA',
@@ -18,4 +18,12 @@ export class RegisterArrivalDto {
   @IsOptional()
   @IsString()
   receptionNotes?: string;
+
+  /**
+   * Data/hora real da chegada, para lançamento retroativo (ex.: registros
+   * feitos em papel durante indisponibilidade do sistema). Somente ADMIN.
+   */
+  @IsOptional()
+  @IsDateString()
+  arrivedAt?: string;
 }

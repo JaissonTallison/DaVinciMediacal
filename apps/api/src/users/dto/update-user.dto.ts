@@ -32,7 +32,7 @@ export class UpdateUserDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(5)
+  @Max(7)
   level?: number;
 
   @IsOptional()
