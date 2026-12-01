@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { UserPlus, UserX } from 'lucide-react';
+import { Loader2, UserPlus, UserX } from 'lucide-react';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
@@ -23,12 +23,20 @@ import {
   SEX_LABELS,
 } from '@/lib/format';
 import {
+  fetchAddressByCep,
+  lookupPatientByCpf,
   useCreatePatient,
   usePatientSearch,
   type CreatePatientInput,
+  type PatientPrefill,
 } from '@/lib/queries/patients';
 import { useRegisterArrival } from '@/lib/queries/reception';
-import type { ArrivalType, Patient, PatientRace, PatientSex } from '@/lib/types';
+import type {
+  ArrivalType,
+  Patient,
+  PatientRace,
+  PatientSex,
+} from '@/lib/types';
 
 const ARRIVAL_TYPE_OPTIONS: ArrivalType[] = [
   'ESPONTANEA',
@@ -80,7 +88,9 @@ export default function ChegadaPage() {
         arrivalType,
         receptionNotes: receptionNotes || undefined,
       });
-      toast.success(`Paciente ${patient.name} cadastrado e chegada registrada.`);
+      toast.success(
+        `Paciente ${patient.name} cadastrado e chegada registrada.`,
+      );
       setShowNewPatientModal(false);
       router.push('/recepcao');
     } catch (err) {
@@ -235,7 +245,14 @@ export default function ChegadaPage() {
           </>
         }
       >
-        <NewPatientForm onSubmit={handleCreateAndRegister} />
+        <NewPatientForm
+          onSubmit={handleCreateAndRegister}
+          onRegisterExisting={(patient) => {
+            setShowNewPatientModal(false);
+            void handleRegisterArrival(patient);
+          }}
+          registering={registerArrival.isPending}
+        />
       </Modal>
     </div>
   );
@@ -258,10 +275,92 @@ function FormSection({
   );
 }
 
+type CpfLookupState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'invalid' }
+  | { status: 'existing'; patient: Patient }
+  | { status: 'prefilled'; sourceName: string }
+  | { status: 'not-found'; susUnavailable: boolean }
+  | { status: 'error'; message: string };
+
+function CpfLookupMessage({
+  state,
+  onRegisterExisting,
+  registering,
+}: {
+  state: CpfLookupState;
+  onRegisterExisting: (patient: Patient) => void;
+  registering: boolean;
+}) {
+  const box = 'sm:col-span-4 rounded-lg px-4 py-3 text-[13.5px]';
+  switch (state.status) {
+    case 'loading':
+      return (
+        <div
+          className={`${box} flex items-center gap-2 bg-primary-soft text-primary`}
+        >
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Consultando CPF...
+        </div>
+      );
+    case 'invalid':
+      return (
+        <div className={`${box} bg-danger-soft text-danger`}>CPF inválido.</div>
+      );
+    case 'existing':
+      return (
+        <div
+          className={`${box} flex flex-wrap items-center justify-between gap-3 bg-warning-soft text-foreground`}
+        >
+          <span>
+            Paciente já cadastrado: <strong>{state.patient.name}</strong>{' '}
+            (nascimento {formatDate(state.patient.birthDate)}).
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            disabled={registering}
+            onClick={() => onRegisterExisting(state.patient)}
+          >
+            Registrar chegada deste paciente
+          </Button>
+        </div>
+      );
+    case 'prefilled':
+      return (
+        <div className={`${box} bg-success-soft text-success`}>
+          Dados preenchidos automaticamente pelo {state.sourceName}. Confira
+          antes de salvar.
+        </div>
+      );
+    case 'not-found':
+      return (
+        <div className={`${box} bg-primary-soft text-foreground-muted`}>
+          {state.susUnavailable
+            ? 'CPF não cadastrado nesta unidade e a consulta ao SUS está indisponível no momento. Preencha os dados manualmente.'
+            : 'CPF não cadastrado nesta unidade. Preencha os dados do novo paciente.'}
+        </div>
+      );
+    case 'error':
+      return (
+        <div className={`${box} bg-danger-soft text-danger`}>
+          {state.message}
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
 function NewPatientForm({
   onSubmit,
+  onRegisterExisting,
+  registering,
 }: {
   onSubmit: (input: CreatePatientInput) => void;
+  onRegisterExisting: (patient: Patient) => void;
+  registering: boolean;
 }) {
   const [name, setName] = useState('');
   const [motherName, setMotherName] = useState('');
@@ -281,6 +380,100 @@ function NewPatientForm({
   const [neighborhood, setNeighborhood] = useState('');
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
+  const [cpfLookup, setCpfLookup] = useState<CpfLookupState>({
+    status: 'idle',
+  });
+  const [cepLoading, setCepLoading] = useState(false);
+  const [cepError, setCepError] = useState<string | undefined>();
+  // Evita que uma resposta antiga sobrescreva a de um CPF/CEP digitado depois.
+  const latestCpf = useRef('');
+  const latestCep = useRef('');
+
+  const applyPrefill = (data: PatientPrefill) => {
+    if (data.name) setName(data.name);
+    if (data.motherName) setMotherName(data.motherName);
+    if (data.rg) setRg(data.rg);
+    if (data.susNumber) setSusNumber(data.susNumber);
+    if (data.birthDate) setBirthDate(data.birthDate.slice(0, 10));
+    if (data.sex) setSex(data.sex);
+    if (data.race) setRace(data.race);
+    if (data.phone) setPhone(data.phone);
+    if (data.email) setEmail(data.email);
+    if (data.cep) setCep(data.cep);
+    if (data.street) setStreet(data.street);
+    if (data.number) setNumber(data.number);
+    if (data.complement) setComplement(data.complement);
+    if (data.neighborhood) setNeighborhood(data.neighborhood);
+    if (data.city) setCity(data.city);
+    if (data.state) setState(data.state);
+  };
+
+  const handleCpfChange = async (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 11);
+    setCpf(digits);
+    latestCpf.current = digits;
+    if (digits.length < 11) {
+      setCpfLookup({ status: 'idle' });
+      return;
+    }
+    setCpfLookup({ status: 'loading' });
+    try {
+      const result = await lookupPatientByCpf(digits);
+      if (latestCpf.current !== digits) return;
+      if (result.source === 'LOCAL') {
+        setCpfLookup({ status: 'existing', patient: result.patient });
+      } else if (result.source === 'SUS') {
+        applyPrefill(result.data);
+        setCpfLookup({ status: 'prefilled', sourceName: result.sourceName });
+      } else {
+        setCpfLookup({
+          status: 'not-found',
+          susUnavailable: result.susUnavailable,
+        });
+      }
+    } catch (err) {
+      if (latestCpf.current !== digits) return;
+      if (err instanceof ApiError && err.status === 400) {
+        setCpfLookup({ status: 'invalid' });
+      } else {
+        setCpfLookup({
+          status: 'error',
+          message:
+            'Não foi possível consultar o CPF. Preencha os dados manualmente.',
+        });
+      }
+    }
+  };
+
+  const handleCepChange = async (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, 8);
+    setCep(digits);
+    setCepError(undefined);
+    latestCep.current = digits;
+    if (digits.length < 8) return;
+    setCepLoading(true);
+    try {
+      const address = await fetchAddressByCep(digits);
+      if (latestCep.current !== digits) return;
+      if (!address) {
+        setCepError('CEP não encontrado.');
+        return;
+      }
+      if (address.street) setStreet(address.street);
+      if (address.neighborhood) setNeighborhood(address.neighborhood);
+      if (address.city) setCity(address.city);
+      if (address.state) setState(address.state);
+      if (address.complement && !complement) setComplement(address.complement);
+    } catch {
+      if (latestCep.current === digits) {
+        setCepError(
+          'Não foi possível buscar o CEP. Preencha o endereço manualmente.',
+        );
+      }
+    } finally {
+      if (latestCep.current === digits) setCepLoading(false);
+    }
+  };
 
   return (
     <form
@@ -311,6 +504,21 @@ function NewPatientForm({
       }}
     >
       <FormSection title="Dados pessoais">
+        <Field label="CPF" className="sm:col-span-2">
+          <Input
+            required
+            inputMode="numeric"
+            autoFocus
+            value={cpf}
+            onChange={(e) => void handleCpfChange(e.target.value)}
+            placeholder="Somente números"
+          />
+        </Field>
+        <CpfLookupMessage
+          state={cpfLookup}
+          onRegisterExisting={onRegisterExisting}
+          registering={registering}
+        />
         <Field label="Nome completo" className="sm:col-span-2">
           <Input
             required
@@ -326,16 +534,12 @@ function NewPatientForm({
             onChange={(e) => setMotherName(e.target.value)}
           />
         </Field>
-        <Field label="CPF">
-          <Input
-            required
-            value={cpf}
-            onChange={(e) => setCpf(e.target.value)}
-            placeholder="Somente números"
-          />
-        </Field>
         <Field label="RG">
-          <Input placeholder="Digite o RG" value={rg} onChange={(e) => setRg(e.target.value)} />
+          <Input
+            placeholder="Digite o RG"
+            value={rg}
+            onChange={(e) => setRg(e.target.value)}
+          />
         </Field>
         <Field label="Data de nascimento">
           <Input
@@ -346,7 +550,10 @@ function NewPatientForm({
           />
         </Field>
         <Field label="Sexo">
-          <Select value={sex} onChange={(e) => setSex(e.target.value as PatientSex)}>
+          <Select
+            value={sex}
+            onChange={(e) => setSex(e.target.value as PatientSex)}
+          >
             <option value="">Selecione...</option>
             {Object.entries(SEX_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -356,7 +563,10 @@ function NewPatientForm({
           </Select>
         </Field>
         <Field label="Raça/Etnia">
-          <Select value={race} onChange={(e) => setRace(e.target.value as PatientRace)}>
+          <Select
+            value={race}
+            onChange={(e) => setRace(e.target.value as PatientRace)}
+          >
             <option value="">Selecione...</option>
             {Object.entries(RACE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -400,10 +610,14 @@ function NewPatientForm({
       </FormSection>
 
       <FormSection title="Endereço">
-        <Field label="CEP">
+        <Field
+          label={cepLoading ? 'CEP (buscando endereço...)' : 'CEP'}
+          error={cepError}
+        >
           <Input
+            inputMode="numeric"
             value={cep}
-            onChange={(e) => setCep(e.target.value)}
+            onChange={(e) => void handleCepChange(e.target.value)}
             placeholder="Somente números"
           />
         </Field>

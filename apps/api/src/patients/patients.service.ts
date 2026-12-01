@@ -1,6 +1,9 @@
 import {
+  BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -11,17 +14,76 @@ import {
 import { buildPaginatedResult, parsePagination } from '../common/pagination.js';
 import { CreatePatientDto } from './dto/create-patient.dto.js';
 import { UpdatePatientDto } from './dto/update-patient.dto.js';
+import {
+  SUS_LOOKUP_PROVIDER,
+  type SusLookupProvider,
+} from './sus-lookup.provider.js';
 
 function normalizeSearchTerm(value: string): string {
   return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
+export function isValidCpf(cpf: string): boolean {
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
+  const digits = cpf.split('').map(Number);
+  for (const length of [9, 10]) {
+    const sum = digits
+      .slice(0, length)
+      .reduce((acc, d, i) => acc + d * (length + 1 - i), 0);
+    const check = ((sum * 10) % 11) % 10;
+    if (check !== digits[length]) return false;
+  }
+  return true;
+}
+
 @Injectable()
 export class PatientsService {
+  private readonly logger = new Logger(PatientsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly encounters: EncountersService,
+    @Inject(SUS_LOOKUP_PROVIDER)
+    private readonly susLookup: SusLookupProvider,
   ) {}
+
+  /**
+   * Busca um CPF para agilizar o cadastro na recepção: primeiro na base local
+   * (paciente já cadastrado) e, se não houver, na base externa do SUS, quando
+   * configurada.
+   */
+  async lookupByCpf(rawCpf?: string) {
+    const cpf = (rawCpf ?? '').replace(/\D/g, '');
+    if (!isValidCpf(cpf)) {
+      throw new BadRequestException('CPF inválido');
+    }
+
+    const patient = await this.prisma.patient.findUnique({ where: { cpf } });
+    if (patient) {
+      return { source: 'LOCAL' as const, patient };
+    }
+
+    if (this.susLookup.isEnabled()) {
+      try {
+        const data = await this.susLookup.findByCpf(cpf);
+        if (data) {
+          return {
+            source: 'SUS' as const,
+            sourceName: this.susLookup.sourceName,
+            data: { ...data, cpf },
+          };
+        }
+      } catch (error) {
+        // Indisponibilidade da base externa não pode travar a recepção.
+        this.logger.warn(
+          `Falha na consulta ao ${this.susLookup.sourceName}: ${String(error)}`,
+        );
+        return { source: null, susUnavailable: true };
+      }
+    }
+
+    return { source: null, susUnavailable: false };
+  }
 
   async search(query?: string, page?: string, pageSize?: string) {
     const pagination = parsePagination(page, pageSize);
