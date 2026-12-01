@@ -1,0 +1,71 @@
+name: davinci-demo
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: davinci_saude
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina em deploy/.env}
+      POSTGRES_DB: davinci_saude
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U davinci_saude -d davinci_saude"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+    cpus: 1
+    logging: *logging
+
+  api:
+    image: davinci-demo-api:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      API_PORT: 3121
+      TRUST_PROXY: 1
+      DATABASE_URL: postgresql://davinci_saude:${POSTGRES_PASSWORD}@postgres:5432/davinci_saude?schema=public
+      JWT_SECRET: ${JWT_SECRET:?defina em deploy/.env}
+      JWT_EXPIRES_IN: 8h
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?defina em deploy/.env}
+      JWT_REFRESH_EXPIRES_IN: 7d
+      CORS_ORIGIN: ${PUBLIC_URL:?defina em deploy/.env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?defina em deploy/.env}
+    ports:
+      - "127.0.0.1:3121:3121"
+    mem_limit: 512m
+    cpus: 1
+    logging: *logging
+
+  web:
+    image: davinci-demo-web:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_URL}/api
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3120:3120"
+    mem_limit: 512m
+    cpus: 1
+    logging: *logging
+
+volumes:
+  postgres_data:
